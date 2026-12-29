@@ -1,0 +1,3039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>for timater</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #060913;
+      font-family: Georgia, "Times New Roman", "Palatino Linotype", serif;
+      touch-action: none;
+    }
+
+    #stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #hud-pill {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom, 22px));
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      padding: 0.55rem 1.2rem;
+      border-radius: 999px;
+      background: rgba(16, 22, 42, 0.62);
+      border: 1px solid rgba(255, 238, 206, 0.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fff3dc;
+      font-size: clamp(0.84rem, 3.4vw, 0.96rem);
+      letter-spacing: 0.08em;
+      text-transform: lowercase;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      z-index: 6;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(4, 7, 16, 0.42);
+    }
+
+    #hud-pill.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #ending-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    #showdown-card {
+      position: relative;
+      width: min(92vw, 392px);
+      min-height: 260px;
+      padding: 1.75rem 1.4rem 1.65rem;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 18% 14%, rgba(255, 206, 134, 0.16), transparent 56%),
+        radial-gradient(circle at 86% 84%, rgba(108, 214, 232, 0.15), transparent 60%),
+        radial-gradient(circle at 50% 0%, rgba(230, 57, 70, 0.12), transparent 55%),
+        linear-gradient(162deg, rgba(22, 32, 62, 0.94), rgba(10, 15, 32, 0.97));
+      border: 1px solid rgba(255, 238, 208, 0.25);
+      box-shadow:
+        0 24px 64px rgba(2, 4, 12, 0.86),
+        inset 0 1px 0 rgba(255, 245, 224, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      opacity: 0;
+      transform: translateY(22px) scale(0.95);
+      pointer-events: none;
+      transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    #showdown-card.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    #showdown-question {
+      color: #fff3de;
+      font-size: clamp(1.18rem, 4.6vw, 1.44rem);
+      font-weight: 400;
+      line-height: 1.4;
+      letter-spacing: 0.02em;
+      text-align: center;
+      margin-bottom: 1.1rem;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    #choice-arena {
+      position: relative;
+      width: 100%;
+      height: 136px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .choice-btn {
+      font-family: inherit;
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: none;
+      border: 1px solid rgba(255, 240, 212, 0.35);
+      letter-spacing: 0.05em;
+      text-transform: lowercase;
+      transition:
+        transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.26s ease,
+        font-size 0.26s ease,
+        opacity 0.45s ease,
+        background 0.25s ease,
+        box-shadow 0.25s ease;
+    }
+
+    #alo-btn {
+      position: relative;
+      z-index: 2;
+      padding: 0.78rem 1.9rem;
+      font-size: 1.08rem;
+      color: #241409;
+      background: linear-gradient(145deg, #ffe09e, #f49b48);
+      box-shadow:
+        0 10px 28px rgba(244, 155, 72, 0.38),
+        inset 0 1px 0 rgba(255, 252, 240, 0.65);
+      font-weight: 600;
+    }
+
+    #alo-btn:active {
+      transform: scale(0.95);
+    }
+
+    #timater-btn {
+      position: absolute;
+      z-index: 3;
+      right: 5%;
+      bottom: 6px;
+      padding: 0.56rem 1.18rem;
+      font-size: 0.92rem;
+      color: rgba(246, 236, 220, 0.9);
+      background: rgba(52, 70, 108, 0.82);
+      box-shadow: 0 6px 18px rgba(4, 9, 20, 0.5);
+      max-width: 88%;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    #timater-btn.surrendered {
+      background: rgba(255, 214, 140, 0.16);
+      color: #ffe5b4;
+      border-color: rgba(255, 214, 140, 0.48);
+      pointer-events: none;
+      opacity: 0.78;
+    }
+
+    #choice-feedback {
+      min-height: 1.65rem;
+      margin-top: 0.75rem;
+      color: #ffe0a6;
+      font-size: 1.06rem;
+      letter-spacing: 0.04em;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(5px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      text-shadow: 0 2px 14px rgba(255, 210, 130, 0.35);
+    }
+
+    #choice-feedback.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #replay-btn {
+      margin-top: 1.45rem;
+      padding: 0.68rem 1.65rem;
+      background: rgba(246, 235, 217, 0.1);
+      border: 1px solid rgba(246, 235, 217, 0.3);
+      border-radius: 999px;
+      color: rgba(250, 240, 224, 0.88);
+      font-family: inherit;
+      font-size: 0.9rem;
+      letter-spacing: 0.14em;
+      text-transform: lowercase;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.9s ease, transform 0.9s ease, background 0.3s ease, color 0.3s ease;
+    }
+
+    #replay-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    #replay-btn:hover,
+    #replay-btn:active {
+      background: rgba(246, 235, 217, 0.2);
+      color: #fffaf0;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="storybook"></canvas>
+  </div>
+
+  <div id="hud-pill" aria-live="polite">tap anywhere to begin</div>
+
+  <div id="ending-overlay" aria-live="polite">
+    <section id="showdown-card" aria-label="Epilogue question">
+      <h2 id="showdown-question">acha lastly whos more superior 🥰?</h2>
+      <div id="choice-arena">
+        <button id="alo-btn" class="choice-btn" type="button">alo</button>
+        <button id="timater-btn" class="choice-btn" type="button">timater</button>
+      </div>
+      <p id="choice-feedback">even bandar agrees</p>
+    </section>
+
+    <button id="replay-btn" type="button">replay</button>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CANVAS SETUP & PROCEDURAL GOUACHE / WATERCOLOR / PAPER TEXTURES
+      // =========================================================================
+      const canvas = document.getElementById('storybook');
+      const ctx = canvas.getContext('2d');
+
+      const hudPillEl = document.getElementById('hud-pill');
+      const showdownCardEl = document.getElementById('showdown-card');
+      const choiceArenaEl = document.getElementById('choice-arena');
+      const aloBtnEl = document.getElementById('alo-btn');
+      const timaterBtnEl = document.getElementById('timater-btn');
+      const choiceFeedbackEl = document.getElementById('choice-feedback');
+      const replayBtnEl = document.getElementById('replay-btn');
+
+      let W = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 390);
+      let H = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 844);
+      let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      const grainCanvas = document.createElement('canvas');
+      const grainCtx = grainCanvas.getContext('2d');
+      let grainPattern = null;
+
+      const washCanvas = document.createElement('canvas');
+      const washCtx = washCanvas.getContext('2d');
+      let washPattern = null;
+
+      function buildProceduralTextures() {
+        const gSize = 180;
+        grainCanvas.width = gSize;
+        grainCanvas.height = gSize;
+        const img = grainCtx.createImageData(gSize, gSize);
+        const data = img.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const v = 238 + Math.floor((Math.random() - 0.5) * 48);
+          data[i] = v;
+          data[i + 1] = v - 5;
+          data[i + 2] = v - 14;
+          data[i + 3] = 20;
+        }
+        grainCtx.putImageData(img, 0, 0);
+        grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+
+        const wSize = 240;
+        washCanvas.width = wSize;
+        washCanvas.height = wSize;
+        washCtx.clearRect(0, 0, wSize, wSize);
+        for (let i = 0; i < 46; i++) {
+          const x = Math.random() * wSize;
+          const y = Math.random() * wSize;
+          const r = 14 + Math.random() * 32;
+          const grad = washCtx.createRadialGradient(x, y, 1, x, y, r);
+          const pick = i % 3;
+          if (pick === 0) {
+            grad.addColorStop(0, 'rgba(255, 224, 172, 0.05)');
+          } else if (pick === 1) {
+            grad.addColorStop(0, 'rgba(148, 212, 240, 0.045)');
+          } else {
+            grad.addColorStop(0, 'rgba(222, 168, 214, 0.04)');
+          }
+          grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          washCtx.fillStyle = grad;
+          washCtx.beginPath();
+          washCtx.arc(x, y, r, 0, Math.PI * 2);
+          washCtx.fill();
+        }
+        washPattern = ctx.createPattern(washCanvas, 'repeat');
+      }
+
+      function resize() {
+        W = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 390);
+        H = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 844);
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+
+      buildProceduralTextures();
+      resize();
+      window.addEventListener('resize', resize);
+
+      // =========================================================================
+      // 2. PROCEDURAL WEB AUDIO (WARM CHIMES & SLAPSTICK BOUNCES)
+      // =========================================================================
+      class CozyAudio {
+        constructor() {
+          this.ctx = null;
+          this.unlocked = false;
+          this.master = null;
+        }
+
+        unlock() {
+          if (this.unlocked) return;
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = 0.14;
+            this.master.connect(this.ctx.destination);
+            this.unlocked = true;
+          } catch (_) {}
+        }
+
+        tone(freq, dur, type = 'sine', vol = 0.11, delay = 0) {
+          if (!this.unlocked || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(vol, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.master);
+            osc.start(now);
+            osc.stop(now + dur + 0.04);
+          } catch (_) {}
+        }
+
+        playStarSparkle() {
+          this.tone(740, 0.35, 'triangle', 0.06);
+          this.tone(1110, 0.45, 'sine', 0.04, 0.06);
+        }
+        playLaunch() {
+          this.tone(130, 1.3, 'sawtooth', 0.085);
+          this.tone(260, 1.1, 'triangle', 0.075, 0.08);
+        }
+        playOrangePop() {
+          this.tone(523.25, 0.2, 'sine', 0.1);
+          this.tone(659.25, 0.26, 'triangle', 0.08, 0.07);
+        }
+        playTugPop() {
+          this.tone(420, 0.14, 'triangle', 0.09);
+          this.tone(790, 0.22, 'sine', 0.1, 0.06);
+          this.tone(980, 0.18, 'triangle', 0.07, 0.13);
+        }
+        playDodge() {
+          this.tone(440, 0.12, 'triangle', 0.09);
+          this.tone(310, 0.14, 'sine', 0.07, 0.05);
+        }
+        playWin() {
+          this.tone(523.25, 0.28, 'triangle', 0.11, 0);
+          this.tone(659.25, 0.32, 'triangle', 0.11, 0.09);
+          this.tone(783.99, 0.54, 'sine', 0.12, 0.18);
+        }
+      }
+
+      const audio = new CozyAudio();
+
+      // =========================================================================
+      // 3. MATH & COLOR UTILITIES
+      // =========================================================================
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      const easeInOutCubic = (t) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      function lerpColor(c1, c2, t) {
+        return [
+          Math.round(lerp(c1[0], c2[0], t)),
+          Math.round(lerp(c1[1], c2[1], t)),
+          Math.round(lerp(c1[2], c2[2], t))
+        ];
+      }
+
+      function rgba(rgb, a) {
+        return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
+      }
+
+      function drawRoundedRectPath(x, y, w, h, r) {
+        const radii = Array.isArray(r) ? r : [r, r, r, r];
+        const [tl, tr, br, bl] = radii.map((val) => Math.max(0, Math.min(val, Math.min(w, h) * 0.5)));
+        ctx.beginPath();
+        ctx.moveTo(x + tl, y);
+        ctx.lineTo(x + w - tr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+        ctx.lineTo(x + w, y + h - br);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+        ctx.lineTo(x + bl, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+        ctx.lineTo(x, y + tl);
+        ctx.quadraticCurveTo(x, y, x + tl, y);
+        ctx.closePath();
+      }
+
+      // =========================================================================
+      // 4. STORY STATE & MAXIMALIST WORLD ENTITIES
+      // =========================================================================
+      const PHASE_ORDER = [
+        'MEADOW_IDLE',
+        'MEADOW_WALK',
+        'BOARDING',
+        'WAIT_LAUNCH',
+        'BLAST_OFF',
+        'NEPTUNE_LAND',
+        'NEPTUNE_HOP',
+        'ROLL_CARPET',
+        'WAIT_ORANGES',
+        'TUG_ORANGE',
+        'FADE_DARK',
+        'EPILOGUE'
+      ];
+
+      const state = {
+        phase: 'MEADOW_IDLE',
+        phaseTime: 0,
+        totalTime: 0,
+
+        isPointerDown: false,
+        pointerX: 0,
+        pointerY: 0,
+        launchCharge: 0,
+        launchTriggered: false,
+        orangeTriggered: false,
+        tugPopPlayed: false,
+
+        altitude: 0,
+        neptuneBlend: 0,
+        carpetProgress: 0,
+        darknessAlpha: 0,
+
+        // Epilogue state
+        epilogueCardShown: false,
+        dodgeCount: 0,
+        timaterSurrendered: false,
+        aloChosen: false,
+        replayShown: false,
+        epilogueTimers: [],
+
+        // Maximalist environment layers
+        stars: [],
+        galaxyClusters: [],
+        nebulaBlobs: [],
+        clouds: [],
+        birds: [],
+        bgPines: [],
+        wildflowers: [],
+        fireflies: [],
+        shootingStars: [],
+        stardust: [],
+        exhaustParticles: [],
+        icePuffs: [],
+        grassBlades: [],
+        distantPlanets: [],
+        speedLines: []
+      };
+
+      const DODGE_LABELS = [
+        'nope',
+        'nice try',
+        'be serious',
+        'delusional and narcissistic mard!',
+        'delusional and narcissistic mard!'
+      ];
+
+      function clearEpilogueTimers() {
+        for (const id of state.epilogueTimers) clearTimeout(id);
+        state.epilogueTimers = [];
+      }
+
+      function resetShowdownUI() {
+        clearEpilogueTimers();
+        showdownCardEl.classList.remove('visible');
+        choiceFeedbackEl.classList.remove('visible');
+        replayBtnEl.classList.remove('visible');
+
+        timaterBtnEl.classList.remove('surrendered');
+        timaterBtnEl.textContent = 'timater';
+        timaterBtnEl.style.transform = 'translate(0px, 0px) scale(1)';
+        timaterBtnEl.style.opacity = '1';
+        timaterBtnEl.style.fontSize = '0.92rem';
+        timaterBtnEl.style.padding = '0.56rem 1.18rem';
+
+        aloBtnEl.style.transform = 'scale(1)';
+        aloBtnEl.style.padding = '0.78rem 1.9rem';
+        aloBtnEl.style.fontSize = '1.08rem';
+
+        state.epilogueCardShown = false;
+        state.dodgeCount = 0;
+        state.timaterSurrendered = false;
+        state.aloChosen = false;
+        state.replayShown = false;
+      }
+
+      function initWorldEntities() {
+        state.stars = [];
+        for (let i = 0; i < 290; i++) {
+          state.stars.push({
+            x: Math.random(),
+            y: Math.random(),
+            size: Math.random() < 0.2 ? 2.1 + Math.random() * 1.7 : 0.7 + Math.random() * 1.4,
+            fourPoint: Math.random() < 0.24,
+            twinkleSpeed: 1.0 + Math.random() * 2.6,
+            twinklePhase: Math.random() * Math.PI * 2,
+            tint:
+              Math.random() < 0.28
+                ? [255, 236, 192]
+                : Math.random() < 0.56
+                ? [178, 228, 255]
+                : Math.random() < 0.8
+                ? [226, 188, 255]
+                : [255, 252, 244]
+          });
+        }
+
+        state.nebulaBlobs = [
+          { x: 0.24, y: 0.28, r: 0.34, col: [118, 86, 196] },
+          { x: 0.76, y: 0.34, r: 0.36, col: [64, 152, 198] },
+          { x: 0.48, y: 0.56, r: 0.38, col: [188, 108, 158] },
+          { x: 0.68, y: 0.18, r: 0.28, col: [84, 188, 186] }
+        ];
+
+        state.galaxyClusters = [];
+        const clusterPalette = [
+          [255, 208, 154],
+          [166, 226, 255],
+          [218, 172, 255],
+          [255, 168, 204],
+          [148, 242, 220]
+        ];
+        for (let i = 0; i < 74; i++) {
+          state.galaxyClusters.push({
+            along: Math.random(),
+            spread: (Math.random() - 0.5) * 0.22,
+            size: 2.3 + Math.random() * 4.8,
+            spin: Math.random() * Math.PI * 2,
+            color: clusterPalette[i % clusterPalette.length]
+          });
+        }
+
+        state.clouds = [
+          { x: 0.12, y: 0.16, s: 1.08, speed: 0.007, puffs: [[-28, 5, 19], [0, -7, 26], [26, 2, 20], [44, 8, 14]] },
+          { x: 0.50, y: 0.13, s: 1.28, speed: 0.0055, puffs: [[-36, 6, 21], [-8, -9, 30], [22, -2, 24], [48, 7, 17]] },
+          { x: 0.84, y: 0.21, s: 0.96, speed: 0.009, puffs: [[-22, 4, 16], [4, -6, 22], [28, 5, 15]] },
+          { x: 0.31, y: 0.27, s: 0.82, speed: 0.0065, puffs: [[-18, 3, 14], [2, -5, 18], [22, 4, 13]] },
+          { x: 0.68, y: 0.31, s: 0.74, speed: 0.008, puffs: [[-16, 4, 12], [3, -4, 16], [20, 4, 11]] }
+        ];
+
+        state.birds = [];
+        for (let i = 0; i < 9; i++) {
+          state.birds.push({
+            x: 0.18 + Math.random() * 0.7,
+            y: 0.14 + Math.random() * 0.24,
+            wingPhase: Math.random() * Math.PI * 2,
+            speed: 0.016 + Math.random() * 0.013,
+            size: 5.5 + Math.random() * 4.2
+          });
+        }
+
+        state.bgPines = [];
+        for (let i = 0; i < 36; i++) {
+          state.bgPines.push({
+            x: (i / 35) + (Math.random() - 0.5) * 0.02,
+            h: 34 + Math.random() * 38,
+            w: 16 + Math.random() * 15,
+            tone: Math.random()
+          });
+        }
+
+        state.wildflowers = [];
+        const flowerCols = ['#ffd68a', '#fff2cc', '#f49a8e', '#f8c67e', '#ffafcc'];
+        for (let i = 0; i < 58; i++) {
+          state.wildflowers.push({
+            x: Math.random(),
+            yOff: 3 + Math.random() * 42,
+            r: 1.6 + Math.random() * 2.1,
+            col: flowerCols[i % flowerCols.length],
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        state.fireflies = [];
+        for (let i = 0; i < 44; i++) {
+          state.fireflies.push({
+            x: 0.03 + Math.random() * 0.94,
+            y: 0.44 + Math.random() * 0.42,
+            phase: Math.random() * Math.PI * 2,
+            size: 1.6 + Math.random() * 2.2
+          });
+        }
+
+        state.grassBlades = [];
+        for (let i = 0; i < 185; i++) {
+          state.grassBlades.push({
+            x: Math.random(),
+            yOffset: Math.random() * 40,
+            height: 11 + Math.random() * 21,
+            lean: (Math.random() - 0.5) * 8,
+            phase: Math.random() * Math.PI * 2,
+            shade: i % 3
+          });
+        }
+
+        state.distantPlanets = [
+          {
+            name: 'moon', xStart: 0.78, xEnd: 0.64, triggerStart: 0.04, triggerEnd: 0.26,
+            radius: 23, colorMain: [236, 232, 222], colorShadow: [118, 124, 142],
+            hasRing: false, hasMoons: false, bands: false, craters: true
+          },
+          {
+            name: 'mars', xStart: 0.2, xEnd: 0.32, triggerStart: 0.18, triggerEnd: 0.42,
+            radius: 27, colorMain: [228, 122, 86], colorShadow: [114, 48, 40],
+            hasRing: false, hasMoons: false, bands: false, craters: true
+          },
+          {
+            name: 'jupiter', xStart: 0.82, xEnd: 0.65, triggerStart: 0.34, triggerEnd: 0.62,
+            radius: 48, colorMain: [238, 198, 152], colorShadow: [144, 96, 70],
+            hasRing: false, hasMoons: true, bands: true, craters: false
+          },
+          {
+            name: 'saturn', xStart: 0.22, xEnd: 0.38, triggerStart: 0.52, triggerEnd: 0.82,
+            radius: 37, colorMain: [244, 214, 156], colorShadow: [142, 114, 80],
+            hasRing: true, hasMoons: false, bands: true, craters: false
+          },
+          {
+            name: 'uranus', xStart: 0.76, xEnd: 0.6, triggerStart: 0.72, triggerEnd: 0.98,
+            radius: 28, colorMain: [144, 226, 238], colorShadow: [56, 122, 162],
+            hasRing: true, hasMoons: false, bands: false, craters: false
+          }
+        ];
+
+        state.speedLines = [];
+        for (let i = 0; i < 44; i++) {
+          state.speedLines.push({
+            x: Math.random(),
+            y: Math.random(),
+            len: 36 + Math.random() * 90,
+            speed: 0.46 + Math.random() * 0.72,
+            alpha: 0.12 + Math.random() * 0.22
+          });
+        }
+
+        state.shootingStars = [];
+        state.stardust = [];
+        state.exhaustParticles = [];
+        state.icePuffs = [];
+      }
+
+      function setPhase(newPhase) {
+        state.phase = newPhase;
+        state.phaseTime = 0;
+        updateHudPrompt();
+      }
+
+      function updateHudPrompt() {
+        let text = '';
+        if (state.phase === 'MEADOW_IDLE') text = 'tap anywhere to begin';
+        else if (state.phase === 'WAIT_LAUNCH') text = 'tap or hold to launch';
+        else if (state.phase === 'BLAST_OFF') text = 'tap sky for shooting stars';
+        else if (state.phase === 'WAIT_ORANGES') text = 'tap to share oranges';
+
+        if (text) {
+          hudPillEl.textContent = text;
+          hudPillEl.classList.add('visible');
+        } else {
+          hudPillEl.classList.remove('visible');
+        }
+      }
+
+      function resetStory() {
+        resetShowdownUI();
+        state.phase = 'MEADOW_IDLE';
+        state.phaseTime = 0;
+        state.totalTime = 0;
+        state.isPointerDown = false;
+        state.launchCharge = 0;
+        state.launchTriggered = false;
+        state.orangeTriggered = false;
+        state.tugPopPlayed = false;
+        state.altitude = 0;
+        state.neptuneBlend = 0;
+        state.carpetProgress = 0;
+        state.darknessAlpha = 0;
+        initWorldEntities();
+        updateHudPrompt();
+      }
+
+      initWorldEntities();
+      updateHudPrompt();
+
+      // =========================================================================
+      // 5. EPILOGUE DODGING INTERACTION (ALO VS. TIMATER)
+      // =========================================================================
+      function spawnEpilogueBurst(x, y, count = 24) {
+        const colors = [
+          [255, 218, 138], // warm gold
+          [230, 57, 70],   // TV Girl red
+          [56, 189, 248]   // TV Girl blue
+        ];
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+          const speed = 55 + Math.random() * 155;
+          state.stardust.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 18,
+            size: 2.4 + Math.random() * 3.4,
+            life: 0,
+            maxLife: 0.95 + Math.random() * 0.65,
+            rgb: colors[i % colors.length]
+          });
+        }
+      }
+
+      function dodgeTimater(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        audio.unlock();
+
+        if (state.aloChosen || state.timaterSurrendered) return;
+
+        state.dodgeCount += 1;
+        audio.playDodge();
+
+        const rect = choiceArenaEl.getBoundingClientRect();
+        const maxX = Math.max(44, rect.width * 0.35);
+        const maxY = Math.max(20, rect.height * 0.33);
+
+        const nextLabel = DODGE_LABELS[Math.min(state.dodgeCount - 1, DODGE_LABELS.length - 1)];
+        timaterBtnEl.textContent = nextLabel;
+
+        const aloScale = 1 + state.dodgeCount * 0.14;
+        aloBtnEl.style.transform = `scale(${Math.min(aloScale, 1.76)})`;
+
+        const tRect = timaterBtnEl.getBoundingClientRect();
+        spawnEpilogueBurst(tRect.left + tRect.width * 0.5, tRect.top + tRect.height * 0.5, 9);
+
+        if (state.dodgeCount >= 5) {
+          state.timaterSurrendered = true;
+          timaterBtnEl.textContent = 'delusional and narcissistic mard!';
+          timaterBtnEl.classList.add('surrendered');
+          timaterBtnEl.style.fontSize = '0.78rem';
+          timaterBtnEl.style.padding = '0.52rem 0.9rem';
+          timaterBtnEl.style.transform = `translate(${-maxX * 0.14}px, ${maxY * 0.55}px) scale(0.92)`;
+          choiceFeedbackEl.textContent = 'even bandar agrees';
+          choiceFeedbackEl.classList.add('visible');
+          return;
+        }
+
+        const dirX = state.dodgeCount % 2 === 0 ? -1 : 1;
+        const randX = dirX * (26 + Math.random() * (maxX - 18));
+        const randY = (Math.random() - 0.5) * maxY * 1.45;
+        const shrink = state.dodgeCount === 4 ? 0.88 : Math.max(0.62, 1 - state.dodgeCount * 0.08);
+
+        timaterBtnEl.style.transform = `translate(${randX}px, ${randY}px) scale(${shrink})`;
+        choiceFeedbackEl.textContent = state.dodgeCount === 4 ? 'delusional and narcissistic mard!' : `${nextLabel}…`;
+        choiceFeedbackEl.classList.add('visible');
+      }
+
+      function chooseAlo(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        audio.unlock();
+        if (state.aloChosen) return;
+
+        state.aloChosen = true;
+        audio.playWin();
+
+        const r = aloBtnEl.getBoundingClientRect();
+        spawnEpilogueBurst(r.left + r.width * 0.5, r.top + r.height * 0.5, 32);
+        audio.playStarSparkle();
+
+        choiceFeedbackEl.textContent = 'even bandar agrees';
+        choiceFeedbackEl.classList.add('visible');
+
+        const payoffId = setTimeout(() => {
+          choiceFeedbackEl.textContent = 'good timater!🥰';
+          audio.playStarSparkle();
+        }, 950);
+        state.epilogueTimers.push(payoffId);
+
+        const replayId = setTimeout(() => {
+          replayBtnEl.classList.add('visible');
+          state.replayShown = true;
+        }, 2150);
+        state.epilogueTimers.push(replayId);
+      }
+
+      timaterBtnEl.addEventListener('pointerdown', dodgeTimater);
+      timaterBtnEl.addEventListener('touchstart', dodgeTimater, { passive: false });
+      timaterBtnEl.addEventListener('mouseenter', (e) => {
+        if (e.buttons === 0 && !state.timaterSurrendered && !state.aloChosen) {
+          dodgeTimater(e);
+        }
+      });
+      timaterBtnEl.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (state.timaterSurrendered) {
+          chooseAlo(e);
+        } else {
+          dodgeTimater(e);
+        }
+      });
+
+      aloBtnEl.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        chooseAlo(e);
+      });
+      aloBtnEl.addEventListener('click', chooseAlo);
+
+      replayBtnEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audio.unlock();
+        audio.playStarSparkle();
+        resetStory();
+      });
+
+      // =========================================================================
+      // 6. INTERACTIVE TOUCH / POINTER HANDLERS
+      // =========================================================================
+      function spawnShootingStar(x, y, customAngle = null) {
+        const angle = customAngle !== null ? customAngle : Math.PI * 0.74 + (Math.random() - 0.5) * 0.18;
+        const speed = 320 + Math.random() * 195;
+        state.shootingStars.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          length: 82 + Math.random() * 72,
+          life: 0,
+          maxLife: 0.9 + Math.random() * 0.45
+        });
+      }
+
+      function spawnStardust(x, y, count = 5, warm = false) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 14 + Math.random() * 42;
+          state.stardust.push({
+            x: x + (Math.random() - 0.5) * 8,
+            y: y + (Math.random() - 0.5) * 8,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 10,
+            size: 1.6 + Math.random() * 2.5,
+            life: 0,
+            maxLife: 0.7 + Math.random() * 0.55,
+            rgb: warm ? [255, 222, 146] : [188, 236, 255]
+          });
+        }
+      }
+
+      function handlePointerDown(x, y) {
+        audio.unlock();
+        state.isPointerDown = true;
+        state.pointerX = x;
+        state.pointerY = y;
+
+        if (state.phase === 'MEADOW_IDLE') {
+          spawnStardust(x, y, 8, true);
+          audio.playStarSparkle();
+          setPhase('MEADOW_WALK');
+          return;
+        }
+
+        if (state.phase === 'EPILOGUE') {
+          spawnStardust(x, y, 6, true);
+          return;
+        }
+
+        const isSpaceActive = state.altitude > 0.22 || state.neptuneBlend > 0.2;
+        if (isSpaceActive && y < H * 0.8 && state.phase !== 'FADE_DARK') {
+          spawnShootingStar(x, y);
+          audio.playStarSparkle();
+        } else if (state.phase !== 'FADE_DARK') {
+          spawnStardust(x, y, 6, true);
+        }
+
+        if (state.phase === 'WAIT_LAUNCH' && !state.launchTriggered) {
+          state.launchCharge = Math.max(state.launchCharge, 0.35);
+        }
+
+        if (state.phase === 'WAIT_ORANGES' && !state.orangeTriggered) {
+          state.orangeTriggered = true;
+          audio.playOrangePop();
+          setPhase('TUG_ORANGE');
+        }
+      }
+
+      function handlePointerMove(x, y) {
+        if (!state.isPointerDown) return;
+        const dx = x - state.pointerX;
+        const dy = y - state.pointerY;
+        state.pointerX = x;
+        state.pointerY = y;
+
+        if (Math.hypot(dx, dy) > 6 && state.phase !== 'FADE_DARK') {
+          const warm = state.altitude < 0.35 || state.phase === 'EPILOGUE';
+          spawnStardust(x, y, 2, warm);
+        }
+      }
+
+      function handlePointerUp() {
+        if (state.phase === 'WAIT_LAUNCH' && !state.launchTriggered && state.launchCharge > 0.1) {
+          state.launchTriggered = true;
+          audio.playLaunch();
+          setPhase('BLAST_OFF');
+        }
+        state.isPointerDown = false;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handlePointerDown(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        e.preventDefault();
+        handlePointerMove(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+
+      function getSceneMetrics() {
+        const groundY = H * 0.78;
+        const cottageX = Math.max(76, W * 0.21);
+        const padX = Math.min(W - 78, W * 0.79);
+        const scale = clamp(Math.min(W / 420, H / 740), 0.8, 1.25);
+        const neptuneHorizonY = H * 0.75;
+        return { groundY, cottageX, padX, scale, neptuneHorizonY };
+      }
+
+      // =========================================================================
+      // 7. SKY, SUN RAYS, CLOUDS, BIRDS, NEBULA, GALAXY & PLANETS
+      // =========================================================================
+      function drawSkyAndCosmos(t) {
+        const nightFactor = clamp(state.altitude * 1.35 + state.neptuneBlend, 0, 1);
+
+        const topCol = lerpColor([134, 118, 168], [10, 18, 40], nightFactor);
+        const midCol = lerpColor([240, 156, 108], [19, 42, 76], nightFactor);
+        const lowCol = lerpColor([252, 210, 138], [32, 74, 104], nightFactor);
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+        skyGrad.addColorStop(0, rgba(topCol, 1));
+        skyGrad.addColorStop(0.55, rgba(midCol, 1));
+        skyGrad.addColorStop(1, rgba(lowCol, 1));
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        if (washPattern) {
+          ctx.save();
+          ctx.globalAlpha = 0.65;
+          ctx.fillStyle = washPattern;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        const earthVis = 1 - smoothstep(0.05, 0.55, state.altitude);
+        if (earthVis > 0.01) {
+          const sunX = W * 0.74;
+          const sunY = H * 0.23 + state.altitude * H * 0.5;
+
+          ctx.save();
+          ctx.globalAlpha = 0.22 * earthVis;
+          for (let r = 0; r < 6; r++) {
+            const baseAngle = Math.PI * 0.58 + r * 0.14 + Math.sin(t * 0.35 + r) * 0.025;
+            const spread = 0.055;
+            const rayLen = Math.max(W, H) * 1.15;
+            const rayGrad = ctx.createLinearGradient(sunX, sunY, sunX + Math.cos(baseAngle) * rayLen, sunY + Math.sin(baseAngle) * rayLen);
+            rayGrad.addColorStop(0, 'rgba(255, 240, 192, 0.75)');
+            rayGrad.addColorStop(1, 'rgba(255, 212, 138, 0)');
+            ctx.fillStyle = rayGrad;
+            ctx.beginPath();
+            ctx.moveTo(sunX, sunY);
+            ctx.lineTo(sunX + Math.cos(baseAngle - spread) * rayLen, sunY + Math.sin(baseAngle - spread) * rayLen);
+            ctx.lineTo(sunX + Math.cos(baseAngle + spread) * rayLen, sunY + Math.sin(baseAngle + spread) * rayLen);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+
+          const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, Math.max(W, H) * 0.44);
+          sunGlow.addColorStop(0, `rgba(255, 246, 208, ${0.9 * earthVis})`);
+          sunGlow.addColorStop(0.22, `rgba(255, 208, 126, ${0.46 * earthVis})`);
+          sunGlow.addColorStop(1, 'rgba(255, 184, 112, 0)');
+          ctx.fillStyle = sunGlow;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.fillStyle = `rgba(255, 245, 210, ${0.94 * earthVis})`;
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, 27, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawSunsetCloudsAndBirds(t, earthVis);
+        }
+
+        const cosmosAlpha = smoothstep(0.14, 0.74, nightFactor);
+        if (cosmosAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = cosmosAlpha;
+
+          for (const nb of state.nebulaBlobs) {
+            const nx = nb.x * W + Math.sin(t * 0.15 + nb.x * 6) * 14;
+            const ny = nb.y * H + Math.cos(t * 0.12 + nb.y * 6) * 10;
+            const nr = Math.max(W, H) * nb.r;
+            const ng = ctx.createRadialGradient(nx, ny, 6, nx, ny, nr);
+            ng.addColorStop(0, rgba(nb.col, 0.22));
+            ng.addColorStop(0.55, rgba(nb.col, 0.08));
+            ng.addColorStop(1, rgba(nb.col, 0));
+            ctx.fillStyle = ng;
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          ctx.save();
+          ctx.translate(W * 0.52, H * 0.42);
+          ctx.rotate(-0.48);
+          const mwGrad = ctx.createLinearGradient(0, -H * 0.24, 0, H * 0.24);
+          mwGrad.addColorStop(0, 'rgba(72, 134, 174, 0)');
+          mwGrad.addColorStop(0.5, 'rgba(156, 210, 238, 0.24)');
+          mwGrad.addColorStop(1, 'rgba(72, 134, 174, 0)');
+          ctx.fillStyle = mwGrad;
+          ctx.fillRect(-W, -H * 0.26, W * 2, H * 0.52);
+          ctx.restore();
+
+          drawAuroraRibbons(t, cosmosAlpha);
+          drawGalaxyBand(t, cosmosAlpha);
+
+          const scrollOffset = state.phase === 'BLAST_OFF' ? state.phaseTime * 52 : state.totalTime * 2.4;
+          for (const s of state.stars) {
+            const sx = s.x * W;
+            const sy = ((s.y * H + scrollOffset * (0.35 + s.size * 0.22)) % (H + 20)) - 10;
+            const twinkle = 0.55 + 0.45 * Math.sin(t * s.twinkleSpeed + s.twinklePhase);
+            ctx.fillStyle = rgba(s.tint, twinkle);
+
+            if (s.fourPoint) {
+              drawFourPointStar(sx, sy, s.size * 2.4, twinkle);
+            } else {
+              ctx.beginPath();
+              ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawSunsetCloudsAndBirds(t, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        for (const c of state.clouds) {
+          const cx = ((c.x + t * c.speed) % 1.28) * W - W * 0.14;
+          const cy = c.y * H;
+
+          for (const [dx, dy, r] of c.puffs) {
+            const grad = ctx.createRadialGradient(
+              cx + dx * c.s,
+              cy + (dy - 4) * c.s,
+              2,
+              cx + dx * c.s,
+              cy + dy * c.s,
+              r * c.s
+            );
+            grad.addColorStop(0, 'rgba(255, 243, 222, 0.94)');
+            grad.addColorStop(0.74, 'rgba(246, 188, 156, 0.76)');
+            grad.addColorStop(1, 'rgba(222, 148, 142, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx + dx * c.s, cy + dy * c.s, r * c.s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.strokeStyle = 'rgba(64, 44, 42, 0.74)';
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+        for (const b of state.birds) {
+          const bx = ((b.x + t * b.speed) % 1.18) * W - W * 0.09;
+          const by = b.y * H + Math.sin(t * 1.4 + b.wingPhase) * 5;
+          const flap = Math.sin(t * 7.2 + b.wingPhase) * b.size * 0.48;
+          ctx.beginPath();
+          ctx.moveTo(bx - b.size, by + flap);
+          ctx.quadraticCurveTo(bx - b.size * 0.4, by - b.size * 0.45, bx, by);
+          ctx.quadraticCurveTo(bx + b.size * 0.4, by - b.size * 0.45, bx + b.size, by + flap);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawAuroraRibbons(t, alpha) {
+        ctx.save();
+        for (let band = 0; band < 2; band++) {
+          const baseY = H * (0.2 + band * 0.14);
+          const grad = ctx.createLinearGradient(0, baseY - 48, 0, baseY + 58);
+          if (band === 0) {
+            grad.addColorStop(0, 'rgba(92, 224, 198, 0)');
+            grad.addColorStop(0.5, `rgba(102, 232, 206, ${0.18 * alpha})`);
+            grad.addColorStop(1, 'rgba(92, 224, 198, 0)');
+          } else {
+            grad.addColorStop(0, 'rgba(154, 136, 234, 0)');
+            grad.addColorStop(0.5, `rgba(162, 142, 240, ${0.15 * alpha})`);
+            grad.addColorStop(1, 'rgba(154, 136, 234, 0)');
+          }
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, baseY + 62);
+          for (let x = 0; x <= W + 20; x += 24) {
+            const wave = Math.sin(x * 0.008 + t * 0.55 + band * 1.7) * 22 + Math.cos(x * 0.015 - t * 0.35) * 10;
+            ctx.lineTo(x, baseY + wave - 36);
+          }
+          for (let x = W + 20; x >= 0; x -= 24) {
+            const wave = Math.sin(x * 0.008 + t * 0.55 + band * 1.7) * 22 + Math.cos(x * 0.015 - t * 0.35) * 10;
+            ctx.lineTo(x, baseY + wave + 36);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawGalaxyBand(t, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.94;
+        ctx.translate(W * 0.5, H * 0.44);
+        ctx.rotate(-0.62);
+
+        const bandGrad = ctx.createLinearGradient(0, -H * 0.26, 0, H * 0.26);
+        bandGrad.addColorStop(0, 'rgba(110, 96, 198, 0)');
+        bandGrad.addColorStop(0.5, 'rgba(190, 226, 254, 0.26)');
+        bandGrad.addColorStop(1, 'rgba(92, 198, 214, 0)');
+        ctx.fillStyle = bandGrad;
+        ctx.fillRect(-W * 1.1, -H * 0.28, W * 2.2, H * 0.56);
+
+        const drift = state.phase === 'BLAST_OFF' ? state.phaseTime * 0.04 : 0;
+        for (const c of state.galaxyClusters) {
+          const along = (c.along + drift) % 1;
+          const cx = (along - 0.5) * W * 1.45;
+          const swirl = Math.sin(along * Math.PI * 3 + t * 0.4) * H * 0.04;
+          const cy = c.spread * H + swirl;
+          const pulse = 0.65 + 0.35 * Math.sin(t * 2.4 + c.spin);
+          ctx.fillStyle = rgba(c.color, 0.74 * pulse);
+          drawFourPointStar(cx, cy, c.size * (0.9 + pulse * 0.35), 0.85 * pulse);
+        }
+        ctx.restore();
+      }
+
+      function drawFourPointStar(x, y, r, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = `rgba(255, 250, 234, ${alpha})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(0, 0, r * 0.85, 0);
+        ctx.quadraticCurveTo(0, 0, 0, r);
+        ctx.quadraticCurveTo(0, 0, -r * 0.85, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -r);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawDistantPlanets() {
+        if (state.phase !== 'BLAST_OFF') return;
+        const pTime = state.phaseTime;
+        const totalFlight = 13.5;
+
+        const warpStrength = Math.sin(clamp(pTime / totalFlight, 0, 1) * Math.PI);
+        if (warpStrength > 0.08) {
+          ctx.save();
+          for (const sl of state.speedLines) {
+            const sy = ((sl.y * H + pTime * sl.speed * 290) % (H + 120)) - 60;
+            const sx = sl.x * W;
+            const grad = ctx.createLinearGradient(sx, sy - sl.len, sx, sy);
+            grad.addColorStop(0, 'rgba(182, 228, 255, 0)');
+            grad.addColorStop(1, `rgba(218, 242, 255, ${sl.alpha * warpStrength})`);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - sl.len);
+            ctx.lineTo(sx, sy);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        for (const p of state.distantPlanets) {
+          const startS = p.triggerStart * totalFlight;
+          const endS = p.triggerEnd * totalFlight;
+          if (pTime < startS || pTime > endS) continue;
+          const localT = clamp((pTime - startS) / (endS - startS), 0, 1);
+          const px = lerp(p.xStart * W, p.xEnd * W, localT);
+          const py = lerp(-p.radius * 3.2, H + p.radius * 3.2, localT);
+
+          ctx.save();
+          ctx.globalAlpha = Math.sin(localT * Math.PI) * 0.96;
+
+          const halo = ctx.createRadialGradient(px, py, p.radius * 0.5, px, py, p.radius * 2.3);
+          halo.addColorStop(0, rgba(p.colorMain, 0.32));
+          halo.addColorStop(1, rgba(p.colorMain, 0));
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(px, py, p.radius * 2.3, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (p.hasRing) {
+            ctx.strokeStyle = p.name === 'uranus' ? 'rgba(176, 240, 252, 0.46)' : 'rgba(246, 218, 172, 0.58)';
+            ctx.lineWidth = p.name === 'uranus' ? 2.4 : 5.4;
+            ctx.beginPath();
+            ctx.ellipse(px, py, p.radius * 2.05, p.radius * 0.52, p.name === 'uranus' ? 1.15 : -0.32, Math.PI, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          const bodyGrad = ctx.createRadialGradient(px - p.radius * 0.35, py - p.radius * 0.35, p.radius * 0.14, px, py, p.radius);
+          bodyGrad.addColorStop(0, rgba(p.colorMain, 1));
+          bodyGrad.addColorStop(1, rgba(p.colorShadow, 1));
+          ctx.fillStyle = bodyGrad;
+          ctx.beginPath();
+          ctx.arc(px, py, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(px, py, p.radius, 0, Math.PI * 2);
+          ctx.clip();
+
+          if (p.bands) {
+            ctx.fillStyle = 'rgba(128, 76, 52, 0.24)';
+            for (let b = -2; b <= 2; b++) {
+              ctx.fillRect(px - p.radius, py + b * p.radius * 0.32 - 3, p.radius * 2, 6);
+            }
+            if (p.name === 'jupiter') {
+              ctx.fillStyle = 'rgba(206, 98, 72, 0.65)';
+              ctx.beginPath();
+              ctx.ellipse(px + p.radius * 0.22, py + p.radius * 0.2, p.radius * 0.26, p.radius * 0.14, -0.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          if (p.craters) {
+            ctx.fillStyle = 'rgba(72, 54, 52, 0.24)';
+            ctx.beginPath();
+            ctx.arc(px - p.radius * 0.28, py - p.radius * 0.18, p.radius * 0.18, 0, Math.PI * 2);
+            ctx.arc(px + p.radius * 0.26, py + p.radius * 0.24, p.radius * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          if (p.hasRing) {
+            ctx.strokeStyle = p.name === 'uranus' ? 'rgba(196, 248, 255, 0.65)' : 'rgba(252, 228, 186, 0.82)';
+            ctx.lineWidth = p.name === 'uranus' ? 2.4 : 5.4;
+            ctx.beginPath();
+            ctx.ellipse(px, py, p.radius * 2.05, p.radius * 0.52, p.name === 'uranus' ? 1.15 : -0.32, 0, Math.PI);
+            ctx.stroke();
+          }
+
+          if (p.hasMoons) {
+            for (let mIdx = 0; mIdx < 3; mIdx++) {
+              const angle = localT * 3.5 + mIdx * 2.1;
+              const mx = px + Math.cos(angle) * (p.radius * 1.75 + mIdx * 9);
+              const my = py + Math.sin(angle) * (p.radius * 0.45);
+              ctx.fillStyle = 'rgba(244, 236, 214, 0.85)';
+              ctx.beginPath();
+              ctx.arc(mx, my, 2.4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 8. COZY MAXIMALIST MEADOW: COTTAGE, LAMPPOSTS, PINE RIDGE, FUZZY GRASS
+      // =========================================================================
+      function drawEarthMeadow(t, m) {
+        const dropOffset = Math.pow(state.altitude, 1.32) * H * 1.28;
+        if (dropOffset > H * 1.35) return;
+
+        ctx.save();
+        ctx.translate(0, dropOffset);
+        const { groundY, cottageX, padX, scale } = m;
+
+        const ejectCurve = smoothstep(0.08, 0.75, state.altitude);
+        if (ejectCurve > 0.01) {
+          const r = Math.max(W * 1.2, 620);
+          const cy = groundY + r - ejectCurve * 180 * scale;
+          const atmo = ctx.createRadialGradient(W * 0.5, cy, r - 8, W * 0.5, cy, r + 52 * scale);
+          atmo.addColorStop(0, `rgba(116, 198, 255, ${0.58 * ejectCurve})`);
+          atmo.addColorStop(1, 'rgba(116, 198, 255, 0)');
+          ctx.fillStyle = atmo;
+          ctx.beginPath();
+          ctx.arc(W * 0.5, cy, r + 52 * scale, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#7e6d56';
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + 12);
+        ctx.quadraticCurveTo(W * 0.28, groundY - 58 * scale, W * 0.58, groundY - 20 * scale);
+        ctx.quadraticCurveTo(W * 0.82, groundY - 46 * scale, W, groundY - 12 * scale);
+        ctx.lineTo(W, H + 50);
+        ctx.lineTo(0, H + 50);
+        ctx.closePath();
+        ctx.fill();
+
+        for (const p of state.bgPines) {
+          const px = p.x * W;
+          const py = groundY - 14 * scale + Math.sin(p.x * Math.PI * 3) * 8 * scale;
+          ctx.fillStyle = p.tone > 0.65 ? '#515e38' : p.tone > 0.32 ? '#414d2f' : '#354026';
+          ctx.beginPath();
+          ctx.moveTo(px, py - p.h * scale);
+          ctx.lineTo(px + p.w * 0.52 * scale, py);
+          ctx.lineTo(px - p.w * 0.52 * scale, py);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        const meadowGrad = ctx.createLinearGradient(0, groundY - 26, 0, H);
+        meadowGrad.addColorStop(0, '#94934d');
+        meadowGrad.addColorStop(0.45, '#696d38');
+        meadowGrad.addColorStop(1, '#414724');
+        ctx.fillStyle = meadowGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY - 8 * scale);
+        ctx.quadraticCurveTo(W * 0.45, groundY + 12 * scale, W, groundY - 6 * scale);
+        ctx.lineTo(W, H + 60);
+        ctx.lineTo(0, H + 60);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(176, 174, 88, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(W * 0.36, groundY + 26 * scale, 95 * scale, 18 * scale, -0.05, 0, Math.PI * 2);
+        ctx.ellipse(W * 0.66, groundY + 32 * scale, 110 * scale, 20 * scale, 0.04, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(228, 192, 140, 0.46)';
+        ctx.lineWidth = 16 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cottageX + 18 * scale, groundY + 8 * scale);
+        ctx.quadraticCurveTo((cottageX + padX) * 0.5, groundY + 18 * scale, padX - 24 * scale, groundY + 6 * scale);
+        ctx.stroke();
+
+        for (const fl of state.wildflowers) {
+          const fx = fl.x * W;
+          const fy = groundY + fl.yOff * scale;
+          const sway = Math.sin(t * 2 + fl.phase) * 1.4;
+          ctx.fillStyle = fl.col;
+          ctx.beginPath();
+          ctx.arc(fx + sway, fy, fl.r * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawCozyLamppost(lerp(cottageX, padX, 0.34), groundY + 4 * scale, scale, t);
+        drawCozyLamppost(lerp(cottageX, padX, 0.68), groundY + 3 * scale, scale * 0.94, t + 1.4);
+
+        drawStorybookTree(cottageX - 52 * scale, groundY - 6 * scale, scale * 1.08, t);
+        drawStorybookTree(cottageX + 58 * scale, groundY - 10 * scale, scale * 0.84, t + 1.2);
+        drawStorybookTree(padX + 46 * scale, groundY - 8 * scale, scale * 0.78, t + 2.4);
+
+        drawCozyCottage(cottageX, groundY, scale, t);
+
+        for (const f of state.fireflies) {
+          const fx = (f.x + Math.sin(t * 0.42 + f.phase) * 0.03) * W;
+          const fy = f.y * H + Math.cos(t * 0.62 + f.phase) * 8;
+          const glow = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.2 + f.phase));
+          const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, f.size * 4.4);
+          fg.addColorStop(0, `rgba(255, 226, 134, ${0.9 * glow})`);
+          fg.addColorStop(1, 'rgba(255, 226, 134, 0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(fx, fy, f.size * 4.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawLaunchpad(padX, groundY, scale);
+        ctx.restore();
+      }
+
+      function drawCozyLamppost(x, y, s, t) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        const flicker = 0.92 + Math.sin(t * 4.2) * 0.08;
+        const lampTopY = -44 * s;
+
+        const pool = ctx.createRadialGradient(0, lampTopY, 2, 0, lampTopY + 12 * s, 44 * s);
+        pool.addColorStop(0, `rgba(255, 224, 132, ${0.65 * flicker})`);
+        pool.addColorStop(0.55, `rgba(255, 196, 98, ${0.22 * flicker})`);
+        pool.addColorStop(1, 'rgba(255, 196, 98, 0)');
+        ctx.fillStyle = pool;
+        ctx.beginPath();
+        ctx.arc(0, lampTopY + 12 * s, 44 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#332724';
+        ctx.lineWidth = 2.4 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, lampTopY + 5 * s);
+        ctx.stroke();
+
+        ctx.lineWidth = 1.6 * s;
+        ctx.beginPath();
+        ctx.moveTo(-4.5 * s, lampTopY + 7 * s);
+        ctx.lineTo(4.5 * s, lampTopY + 7 * s);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffe08a';
+        ctx.beginPath();
+        ctx.moveTo(-4.5 * s, lampTopY + 5 * s);
+        ctx.lineTo(-5.5 * s, lampTopY - 3 * s);
+        ctx.lineTo(5.5 * s, lampTopY - 3 * s);
+        ctx.lineTo(4.5 * s, lampTopY + 5 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#332724';
+        ctx.beginPath();
+        ctx.moveTo(-7 * s, lampTopY - 3 * s);
+        ctx.lineTo(0, lampTopY - 9 * s);
+        ctx.lineTo(7 * s, lampTopY - 3 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawForegroundGrass(m) {
+        const dropOffset = Math.pow(state.altitude, 1.45) * H * 1.15;
+        if (dropOffset > H * 1.1) return;
+
+        ctx.save();
+        ctx.translate(0, dropOffset);
+        const { groundY, scale } = m;
+
+        const grassPalette = ['#575e2c', '#767b3d', '#92944c'];
+        for (const g of state.grassBlades) {
+          const gx = g.x * W;
+          const gy = groundY + g.yOffset * scale;
+          const sway = Math.sin(state.totalTime * 1.85 + g.phase) * 4.0;
+          ctx.strokeStyle = grassPalette[g.shade];
+          ctx.lineWidth = 1.75 * scale;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.quadraticCurveTo(gx + g.lean + sway * 0.5, gy - g.height * 0.5 * scale, gx + g.lean + sway, gy - g.height * scale);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawStorybookTree(x, y, s, t) {
+        ctx.save();
+        ctx.translate(x, y);
+        const sway = Math.sin(t * 0.9) * 2 * s;
+
+        ctx.fillStyle = '#4e392c';
+        drawRoundedRectPath(-4.5 * s, -38 * s, 9 * s, 40 * s, 3 * s);
+        ctx.fill();
+
+        const puffs = [
+          { dx: -15 * s + sway, dy: -43 * s, r: 18 * s, col: '#4e5d32' },
+          { dx: 15 * s + sway, dy: -41 * s, r: 17 * s, col: '#47562d' },
+          { dx: 0 + sway, dy: -56 * s, r: 22 * s, col: '#5d6d39' },
+          { dx: -7 * s + sway, dy: -60 * s, r: 13 * s, col: '#7b8a47' }
+        ];
+        for (const p of puffs) {
+          ctx.fillStyle = p.col;
+          ctx.beginPath();
+          ctx.arc(p.dx, p.dy, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawCozyCottage(x, y, s, t) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.fillStyle = 'rgba(34, 36, 18, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(0, 2 * s, 48 * s, 7.5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#9c6652';
+        drawRoundedRectPath(14 * s, -65 * s, 9.5 * s, 23 * s, 2 * s);
+        ctx.fill();
+
+        for (let i = 0; i < 4; i++) {
+          const cycle = (t * 0.32 + i * 0.25) % 1;
+          const sx = 19 * s + Math.sin(cycle * 5 + i) * 7 * s;
+          const sy = -69 * s - cycle * 32 * s;
+          ctx.fillStyle = `rgba(255, 242, 224, ${(1 - cycle) * 0.38})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, (3.2 + cycle * 5.2) * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#e7d1b5';
+        drawRoundedRectPath(-33 * s, -39 * s, 66 * s, 39 * s, 4 * s);
+        ctx.fill();
+
+        ctx.fillStyle = '#b45a42';
+        ctx.beginPath();
+        ctx.moveTo(-40 * s, -37 * s);
+        ctx.lineTo(0, -65 * s);
+        ctx.lineTo(40 * s, -37 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#694938';
+        drawRoundedRectPath(-6.5 * s, -23 * s, 13 * s, 23 * s, [6.5 * s, 6.5 * s, 0, 0]);
+        ctx.fill();
+
+        for (const wx of [-22 * s, 13 * s]) {
+          const wg = ctx.createRadialGradient(wx + 4.5 * s, -20 * s, 1, wx + 4.5 * s, -20 * s, 17 * s);
+          wg.addColorStop(0, 'rgba(255, 214, 118, 0.76)');
+          wg.addColorStop(1, 'rgba(255, 214, 118, 0)');
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.arc(wx + 4.5 * s, -20 * s, 17 * s, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffd573';
+          drawRoundedRectPath(wx, -25.5 * s, 9.5 * s, 10.5 * s, 2 * s);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawLaunchpad(x, y, s) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = '#5a4334';
+        drawRoundedRectPath(-34 * s, -5 * s, 68 * s, 7 * s, 3 * s);
+        ctx.fill();
+        ctx.fillStyle = '#433126';
+        ctx.fillRect(-26 * s, 1 * s, 5 * s, 6 * s);
+        ctx.fillRect(21 * s, 1 * s, 5 * s, 6 * s);
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 9. NEPTUNE SURFACE, WOVEN CARPET, ROCKET & TRIO WITH TUG-OF-WAR
+      // =========================================================================
+      function drawNeptuneSurface(t, m) {
+        if (state.neptuneBlend <= 0.005) return;
+        ctx.save();
+        ctx.globalAlpha = state.neptuneBlend;
+
+        const { neptuneHorizonY, scale } = m;
+        const curveRadius = Math.max(W * 1.45, 760);
+        const centerX = W * 0.5;
+        const centerY = neptuneHorizonY + curveRadius;
+
+        const atmoGrad = ctx.createRadialGradient(centerX, centerY, curveRadius - 12, centerX, centerY, curveRadius + 82 * scale);
+        atmoGrad.addColorStop(0, 'rgba(126, 228, 252, 0.46)');
+        atmoGrad.addColorStop(1, 'rgba(34, 96, 158, 0)');
+        ctx.fillStyle = atmoGrad;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, curveRadius + 82 * scale, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.fill();
+
+        const nepGrad = ctx.createLinearGradient(0, neptuneHorizonY - 10, 0, H);
+        nepGrad.addColorStop(0, '#2d76a8');
+        nepGrad.addColorStop(0.26, '#1c4f7c');
+        nepGrad.addColorStop(0.7, '#102f54');
+        nepGrad.addColorStop(1, '#081930');
+        ctx.fillStyle = nepGrad;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, curveRadius, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.lineTo(W, H + 40);
+        ctx.lineTo(0, H + 40);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(148, 232, 255, 0.22)';
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY + 26 * scale, curveRadius, Math.PI * 1.25, Math.PI * 1.75);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(164, 240, 255, 0.65)';
+        ctx.lineWidth = 2.6 * scale;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, curveRadius, Math.PI * 1.24, Math.PI * 1.76);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function getNeptuneSurfaceY(x, m) {
+        const curveRadius = Math.max(W * 1.45, 760);
+        const centerX = W * 0.5;
+        const centerY = m.neptuneHorizonY + curveRadius;
+        const dx = x - centerX;
+        const inside = Math.max(0, curveRadius * curveRadius - dx * dx);
+        return centerY - Math.sqrt(inside);
+      }
+
+      function drawPicnicCarpet(centerX, m, progress, scale) {
+        if (progress <= 0.01) return;
+        const fullWidth = 132 * scale;
+        const curWidth = fullWidth * easeInOutCubic(clamp(progress, 0, 1));
+        const halfW = curWidth * 0.5;
+        const leftX = centerX - halfW;
+        const rightX = centerX + halfW;
+        const thickness = 6.4 * scale;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.strokeStyle = 'rgba(5, 12, 26, 0.55)';
+        ctx.lineWidth = thickness + 3 * scale;
+        ctx.beginPath();
+        for (let i = 0; i <= 18; i++) {
+          const sx = lerp(leftX - 2 * scale, rightX + 2 * scale, i / 18);
+          const sy = getNeptuneSurfaceY(sx, m) + 1.4 * scale;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#7c2938';
+        ctx.lineWidth = thickness;
+        ctx.beginPath();
+        for (let i = 0; i <= 18; i++) {
+          const sx = lerp(leftX, rightX, i / 18);
+          const sy = getNeptuneSurfaceY(sx, m) - 1.2 * scale;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#e4a84f';
+        ctx.lineWidth = thickness * 0.36;
+        ctx.beginPath();
+        for (let i = 0; i <= 18; i++) {
+          const sx = lerp(leftX + 2 * scale, rightX - 2 * scale, i / 18);
+          const sy = getNeptuneSurfaceY(sx, m) - 1.2 * scale;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        const stitchCount = Math.max(2, Math.floor(curWidth / (12 * scale)));
+        ctx.fillStyle = '#fff0d2';
+        for (let i = 1; i < stitchCount; i++) {
+          const sx = lerp(leftX + 6 * scale, rightX - 6 * scale, i / stitchCount);
+          const sy = getNeptuneSurfaceY(sx, m) - 1.2 * scale;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - 1.7 * scale);
+          ctx.lineTo(sx + 2.2 * scale, sy);
+          ctx.lineTo(sx, sy + 1.7 * scale);
+          ctx.lineTo(sx - 2.2 * scale, sy);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        if (progress > 0.15) {
+          const ly = getNeptuneSurfaceY(leftX, m) - 1.2 * scale;
+          ctx.strokeStyle = '#f8e6c6';
+          ctx.lineWidth = 1.2 * scale;
+          for (let f = -1; f <= 1; f++) {
+            ctx.beginPath();
+            ctx.moveTo(leftX, ly + f * 1.6 * scale);
+            ctx.lineTo(leftX - 5.5 * scale, ly + f * 2.1 * scale + 0.8 * scale);
+            ctx.stroke();
+          }
+        }
+
+        if (progress < 0.98) {
+          const rollR = lerp(7.5, 3.2, progress) * scale;
+          const ry = getNeptuneSurfaceY(rightX, m) - rollR + 0.8 * scale;
+          ctx.fillStyle = '#923344';
+          ctx.strokeStyle = '#e8b25d';
+          ctx.lineWidth = 1.5 * scale;
+          ctx.beginPath();
+          ctx.arc(rightX, ry, rollR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = '#fff0d2';
+          ctx.lineWidth = 1.1 * scale;
+          ctx.beginPath();
+          ctx.arc(rightX, ry, rollR * 0.48, 0.2, Math.PI * 1.65);
+          ctx.stroke();
+        } else {
+          const ry = getNeptuneSurfaceY(rightX, m) - 1.2 * scale;
+          ctx.strokeStyle = '#f8e6c6';
+          ctx.lineWidth = 1.2 * scale;
+          for (let f = -1; f <= 1; f++) {
+            ctx.beginPath();
+            ctx.moveTo(rightX, ry + f * 1.6 * scale);
+            ctx.lineTo(rightX + 5.5 * scale, ry + f * 2.1 * scale + 0.8 * scale);
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // Draw scruffy painterly Bandar monkey (with tug-of-war, victory hop & sharing states)
+      function drawBandarMonkey(opts) {
+        const {
+          x, y, scale,
+          hopPhase = 0,
+          sitting = false,
+          waving = false,
+          unrolling = false,
+          tugMode = null, // 'tugging' | 'victory' | 'sharing'
+          tugPull = 0,
+          environment = 'earth',
+          time = 0
+        } = opts;
+
+        const furDark = environment === 'earth' ? '#864c2d' : '#a8643e';
+        const furWarm = environment === 'earth' ? '#b57149' : '#cf885e';
+        const creamFace = environment === 'earth' ? '#f6e1c3' : '#fae8cf';
+        const rimGlow = environment === 'earth' ? 'rgba(255, 218, 146, 0.5)' : 'rgba(156, 224, 255, 0.45)';
+        const inkLine = '#2d1a10';
+
+        const hopSin = Math.sin(hopPhase * Math.PI);
+        const shadowScale = clamp(1 - (hopSin * 14 * scale) / (45 * scale), 0.5, 1);
+
+        ctx.fillStyle = environment === 'earth'
+          ? `rgba(36, 38, 18, ${0.3 * shadowScale})`
+          : `rgba(8, 20, 38, ${0.42 * shadowScale})`;
+        ctx.beginPath();
+        ctx.ellipse(x, y + hopSin * (environment === 'neptune' ? 19 : 9) * scale + 1.4 * scale, 7.8 * scale * shadowScale, 2.3 * scale * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const leanX = tugMode === 'tugging' ? (1.8 + tugPull * 1.4) * scale : 0;
+        const hipY = sitting ? y - 2.4 * scale : y - 9.5 * scale;
+        const shoulderY = sitting ? y - 12.2 * scale : y - 18.8 * scale;
+        const headR = 6.2 * scale;
+        const headX = x + leanX;
+        const headY = shoulderY - headR + 1.0 * scale;
+
+        // Curly tail — during tug-of-war, tail reaches left to also yank on the orange
+        const tailWag = Math.sin(time * (tugMode === 'tugging' ? 16 : 5.2) + hopPhase * 4) * 3.5 * scale;
+        ctx.strokeStyle = furDark;
+        ctx.lineWidth = 2.2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(x - 2 * scale, hipY);
+        if (tugMode === 'tugging') {
+          ctx.bezierCurveTo(
+            x - 10 * scale,
+            hipY - 8 * scale,
+            x - 14 * scale + tugPull * 2 * scale,
+            shoulderY - 2 * scale,
+            x - 12.5 * scale + tugPull * 2.5 * scale,
+            shoulderY + 1.5 * scale
+          );
+        } else {
+          ctx.bezierCurveTo(
+            x - 11 * scale,
+            hipY - 3 * scale + tailWag,
+            x - 13 * scale,
+            shoulderY - 5 * scale - tailWag,
+            x - 7.5 * scale,
+            shoulderY - 7 * scale + tailWag * 0.6
+          );
+        }
+        ctx.stroke();
+
+        // Legs
+        ctx.strokeStyle = furDark;
+        ctx.lineWidth = 2.3 * scale;
+        if (sitting) {
+          ctx.beginPath();
+          ctx.moveTo(x - 1.5 * scale, hipY);
+          ctx.quadraticCurveTo(x - 7.2 * scale, hipY + 0.5 * scale, x - 2.2 * scale, y - 0.5 * scale);
+          ctx.moveTo(x + 1.5 * scale, hipY);
+          ctx.quadraticCurveTo(x + 7.2 * scale, hipY + 0.5 * scale, x + 2.2 * scale, y - 0.5 * scale);
+          ctx.stroke();
+        } else {
+          const stride = Math.sin((hopPhase + 0.35) * Math.PI * 2) * 3.6 * scale;
+          ctx.beginPath();
+          ctx.moveTo(x - 1.5 * scale, hipY);
+          ctx.lineTo(x - 3.2 * scale - stride, y);
+          ctx.moveTo(x + 1.5 * scale, hipY);
+          ctx.lineTo(x + 3.2 * scale + stride, y);
+          ctx.stroke();
+        }
+
+        // Torso
+        ctx.fillStyle = furWarm;
+        ctx.strokeStyle = furDark;
+        ctx.lineWidth = 1.6 * scale;
+        ctx.beginPath();
+        ctx.ellipse(x + leanX * 0.5, (hipY + shoulderY) * 0.5, 4.4 * scale, 5.4 * scale, leanX * 0.04, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = creamFace;
+        ctx.beginPath();
+        ctx.ellipse(x + leanX * 0.5, (hipY + shoulderY) * 0.5 + 0.5 * scale, 2.5 * scale, 3.4 * scale, leanX * 0.04, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Arms
+        ctx.strokeStyle = furDark;
+        ctx.lineWidth = 2.1 * scale;
+        ctx.beginPath();
+        if (tugMode === 'tugging') {
+          const grabX = x - 11.5 * scale + tugPull * 3.2 * scale;
+          const grabY = shoulderY + 0.8 * scale + Math.sin(time * 24) * 1.1 * scale;
+          ctx.moveTo(x + leanX - 3.2 * scale, shoulderY + 1.2 * scale);
+          ctx.lineTo(grabX, grabY - 1.2 * scale);
+          ctx.moveTo(x + leanX + 2.5 * scale, shoulderY + 1.8 * scale);
+          ctx.quadraticCurveTo(x - 3 * scale, shoulderY + 3.5 * scale, grabX, grabY + 1.4 * scale);
+        } else if (tugMode === 'victory') {
+          const cheer = Math.sin(time * 18) * 2.2 * scale;
+          ctx.moveTo(x - 3.5 * scale, shoulderY + 1.2 * scale);
+          ctx.lineTo(x - 9.5 * scale, shoulderY - 6.5 * scale + cheer);
+          ctx.moveTo(x + 3.5 * scale, shoulderY + 1.2 * scale);
+          ctx.lineTo(x + 9.5 * scale, shoulderY - 6.5 * scale - cheer);
+        } else if (tugMode === 'sharing') {
+          const nibble = Math.sin(time * 7) * 1.1 * scale;
+          ctx.moveTo(x - 3.5 * scale, shoulderY + 1.5 * scale);
+          ctx.quadraticCurveTo(x - 6.2 * scale, shoulderY + 4.5 * scale, x - 4.2 * scale, hipY - 0.4 * scale);
+          ctx.moveTo(x + 3.5 * scale, shoulderY + 1.5 * scale);
+          ctx.lineTo(x + 5.2 * scale, shoulderY - 1.4 * scale + nibble);
+        } else {
+          ctx.moveTo(x - 3.5 * scale, shoulderY + 1.5 * scale);
+          if (waving) {
+            ctx.lineTo(x - 9.5 * scale, shoulderY - 4.5 * scale + Math.sin(time * 9) * 2.5 * scale);
+          } else if (sitting) {
+            ctx.quadraticCurveTo(x - 6.8 * scale, shoulderY + 4.5 * scale, x - 4.5 * scale, hipY - 0.4 * scale);
+          } else if (unrolling) {
+            ctx.lineTo(x - 7.5 * scale, hipY + 2 * scale);
+          } else {
+            ctx.lineTo(x - 8.5 * scale, shoulderY + 4.5 * scale - hopSin * 2 * scale);
+          }
+
+          ctx.moveTo(x + 3.5 * scale, shoulderY + 1.5 * scale);
+          if (waving) {
+            ctx.lineTo(x + 9.5 * scale, shoulderY - 4.5 * scale + Math.cos(time * 9) * 2.5 * scale);
+          } else if (sitting) {
+            ctx.quadraticCurveTo(x + 6.8 * scale, shoulderY + 4.5 * scale, x + 4.5 * scale, hipY - 0.4 * scale);
+          } else if (unrolling) {
+            ctx.lineTo(x + 7.5 * scale, hipY + 2 * scale);
+          } else {
+            ctx.lineTo(x + 8.5 * scale, shoulderY + 4.5 * scale - hopSin * 2 * scale);
+          }
+        }
+        ctx.stroke();
+
+        // Rim light behind head
+        ctx.fillStyle = rimGlow;
+        ctx.beginPath();
+        ctx.arc(headX, headY - 0.4 * scale, headR + 1.3 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ears
+        for (const dir of [-1, 1]) {
+          ctx.fillStyle = furWarm;
+          ctx.strokeStyle = furDark;
+          ctx.lineWidth = 1.4 * scale;
+          ctx.beginPath();
+          ctx.arc(headX + dir * (headR + 1.1 * scale), headY - 0.2 * scale, 2.7 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = creamFace;
+          ctx.beginPath();
+          ctx.arc(headX + dir * (headR + 1.1 * scale), headY - 0.2 * scale, 1.4 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Monkey head
+        ctx.fillStyle = furWarm;
+        ctx.strokeStyle = furDark;
+        ctx.lineWidth = 1.6 * scale;
+        ctx.beginPath();
+        ctx.arc(headX, headY, headR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Scruffy fur tuft
+        ctx.strokeStyle = furDark;
+        ctx.lineWidth = 1.5 * scale;
+        ctx.beginPath();
+        ctx.moveTo(headX - 1.2 * scale, headY - headR);
+        ctx.quadraticCurveTo(headX - 2.4 * scale, headY - headR - 3.2 * scale, headX + 0.4 * scale, headY - headR - 2.6 * scale);
+        ctx.moveTo(headX + 0.8 * scale, headY - headR);
+        ctx.quadraticCurveTo(headX + 2.5 * scale, headY - headR - 3.0 * scale, headX + 3.2 * scale, headY - headR - 1.4 * scale);
+        ctx.stroke();
+
+        // Cream face mask + snout
+        ctx.fillStyle = creamFace;
+        ctx.beginPath();
+        ctx.arc(headX - 1.8 * scale, headY - 1.0 * scale, 2.7 * scale, 0, Math.PI * 2);
+        ctx.arc(headX + 1.8 * scale, headY - 1.0 * scale, 2.7 * scale, 0, Math.PI * 2);
+        ctx.ellipse(headX, headY + 1.6 * scale, 4.3 * scale, 3.0 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eyes & expression
+        const lookShift = tugMode === 'tugging' ? -1.1 * scale : sitting ? -0.4 * scale : 0;
+        ctx.fillStyle = inkLine;
+        ctx.strokeStyle = inkLine;
+        if (tugMode === 'tugging') {
+          ctx.lineWidth = 1.3 * scale;
+          ctx.beginPath();
+          ctx.moveTo(headX - 2.6 * scale + lookShift, headY - 1.4 * scale);
+          ctx.lineTo(headX - 1.0 * scale + lookShift, headY - 0.7 * scale);
+          ctx.lineTo(headX - 2.6 * scale + lookShift, headY - 0.1 * scale);
+          ctx.moveTo(headX + 2.6 * scale + lookShift, headY - 1.4 * scale);
+          ctx.lineTo(headX + 1.0 * scale + lookShift, headY - 0.7 * scale);
+          ctx.lineTo(headX + 2.6 * scale + lookShift, headY - 0.1 * scale);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(headX - 1.8 * scale + lookShift, headY - 0.9 * scale, 0.95 * scale, 0, Math.PI * 2);
+          ctx.arc(headX + 1.8 * scale + lookShift, headY - 0.9 * scale, 0.95 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Mouth
+        ctx.strokeStyle = inkLine;
+        ctx.lineWidth = 1.15 * scale;
+        ctx.beginPath();
+        if (tugMode === 'tugging') {
+          ctx.ellipse(headX, headY + 1.8 * scale, 1.5 * scale, 1.0 * scale, 0, 0, Math.PI * 2);
+        } else {
+          ctx.arc(headX, headY + 1.4 * scale, 2.1 * scale, 0.15 * Math.PI, 0.85 * Math.PI);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawRocket(x, y, scale, tilt, thrustPower, showTrioInside, t) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+
+        if (thrustPower > 0.02) {
+          const flicker = 0.88 + Math.sin(t * 42) * 0.14;
+          const flameLen = (26 + thrustPower * 46) * scale * flicker;
+          const glow = ctx.createRadialGradient(0, 12 * scale, 2, 0, 18 * scale, flameLen * 1.4);
+          glow.addColorStop(0, `rgba(255, 210, 110, ${0.55 * thrustPower})`);
+          glow.addColorStop(1, 'rgba(255, 140, 66, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 18 * scale, flameLen * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#f28b50';
+          ctx.beginPath();
+          ctx.moveTo(-10 * scale, 4 * scale);
+          ctx.quadraticCurveTo(0, 4 * scale + flameLen, 10 * scale, 4 * scale);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#fff0b8';
+          ctx.beginPath();
+          ctx.moveTo(-5.5 * scale, 4 * scale);
+          ctx.quadraticCurveTo(0, 4 * scale + flameLen * 0.62, 5.5 * scale, 4 * scale);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#b95842';
+        ctx.beginPath();
+        ctx.moveTo(-14 * scale, -10 * scale);
+        ctx.quadraticCurveTo(-26 * scale, -2 * scale, -24 * scale, 8 * scale);
+        ctx.lineTo(-12 * scale, 2 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(14 * scale, -10 * scale);
+        ctx.quadraticCurveTo(26 * scale, -2 * scale, 24 * scale, 8 * scale);
+        ctx.lineTo(12 * scale, 2 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#f5ead6';
+        ctx.beginPath();
+        ctx.moveTo(0, -68 * scale);
+        ctx.bezierCurveTo(18 * scale, -48 * scale, 19 * scale, -16 * scale, 14 * scale, 1 * scale);
+        ctx.lineTo(-14 * scale, 1 * scale);
+        ctx.bezierCurveTo(-19 * scale, -16 * scale, -18 * scale, -48 * scale, 0, -68 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, -68 * scale);
+        ctx.bezierCurveTo(18 * scale, -48 * scale, 19 * scale, -16 * scale, 14 * scale, 1 * scale);
+        ctx.lineTo(-14 * scale, 1 * scale);
+        ctx.bezierCurveTo(-19 * scale, -16 * scale, -18 * scale, -48 * scale, 0, -68 * scale);
+        ctx.clip();
+        ctx.fillStyle = '#c45d45';
+        ctx.fillRect(-24 * scale, -70 * scale, 48 * scale, 21 * scale);
+        ctx.restore();
+
+        ctx.strokeStyle = '#3c312d';
+        ctx.lineWidth = 1.8 * scale;
+        ctx.beginPath();
+        ctx.moveTo(0, -68 * scale);
+        ctx.bezierCurveTo(18 * scale, -48 * scale, 19 * scale, -16 * scale, 14 * scale, 1 * scale);
+        ctx.lineTo(-14 * scale, 1 * scale);
+        ctx.bezierCurveTo(-19 * scale, -16 * scale, -18 * scale, -48 * scale, 0, -68 * scale);
+        ctx.stroke();
+
+        // Rocket porthole: Blue Guy (left), Bandar Monkey DEAD-CENTER (middle), Red Girl (right)
+        const portY = -30 * scale;
+        const portR = 11.4 * scale;
+        ctx.fillStyle = showTrioInside ? '#ffe5a3' : '#2f4558';
+        ctx.beginPath();
+        ctx.arc(0, portY, portR, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (showTrioInside) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, portY, portR - 0.8 * scale, 0, Math.PI * 2);
+          ctx.clip();
+          const bob = Math.sin(t * 4.5) * 0.7 * scale;
+
+          // Blue guy on left
+          const gx = -6.6 * scale;
+          const gy = portY + 2.6 * scale + bob;
+          ctx.fillStyle = '#eef6ff';
+          ctx.strokeStyle = '#2563eb';
+          ctx.lineWidth = 1.3 * scale;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 3.6 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#2563eb';
+          ctx.beginPath();
+          ctx.arc(gx + 0.8 * scale, gy - 0.4 * scale, 0.7 * scale, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Red girl on right
+          const fx = 6.6 * scale;
+          const fy = portY + 2.6 * scale - bob;
+          ctx.fillStyle = '#e63946';
+          ctx.beginPath();
+          ctx.arc(fx, fy - 0.4 * scale, 4.3 * scale, Math.PI, 0);
+          ctx.lineTo(fx + 4.5 * scale, fy + 6.5 * scale);
+          ctx.lineTo(fx - 4.5 * scale, fy + 6.5 * scale);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fff0f2';
+          ctx.strokeStyle = '#ff4d6d';
+          ctx.lineWidth = 1.3 * scale;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 3.5 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#e63946';
+          ctx.beginPath();
+          ctx.arc(fx - 0.8 * scale, fy - 0.4 * scale, 0.7 * scale, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bandar monkey squished right in the middle
+          const mx = 0;
+          const my = portY + 1.6 * scale - bob * 1.2;
+          ctx.fillStyle = '#b57149';
+          ctx.beginPath();
+          ctx.arc(mx - 4.2 * scale, my - 0.3 * scale, 1.8 * scale, 0, Math.PI * 2);
+          ctx.arc(mx + 4.2 * scale, my - 0.3 * scale, 1.8 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#c47d52';
+          ctx.strokeStyle = '#7a4324';
+          ctx.lineWidth = 1.2 * scale;
+          ctx.beginPath();
+          ctx.arc(mx, my, 4.1 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f8e5c8';
+          ctx.beginPath();
+          ctx.arc(mx - 1.2 * scale, my - 0.6 * scale, 1.8 * scale, 0, Math.PI * 2);
+          ctx.arc(mx + 1.2 * scale, my - 0.6 * scale, 1.8 * scale, 0, Math.PI * 2);
+          ctx.ellipse(mx, my + 1.1 * scale, 2.8 * scale, 1.9 * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2d1a10';
+          ctx.beginPath();
+          ctx.arc(mx - 1.2 * scale, my - 0.6 * scale, 0.7 * scale, 0, Math.PI * 2);
+          ctx.arc(mx + 1.2 * scale, my - 0.6 * scale, 0.7 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#2d1a10';
+          ctx.lineWidth = 0.9 * scale;
+          ctx.beginPath();
+          ctx.arc(mx, my + 1.0 * scale, 1.4 * scale, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        ctx.strokeStyle = '#9c6346';
+        ctx.lineWidth = 2.6 * scale;
+        ctx.beginPath();
+        ctx.arc(0, portY, portR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Render the TV Girl duo WITH Bandar dead-center & the Neptune orange tug-of-war + sharing
+      function drawTrioWithBandar(opts) {
+        const {
+          guyX, guyY,
+          monkeyX, monkeyY,
+          girlX, girlY,
+          scale,
+          hopPhase = 0,
+          sitting = false,
+          waving = false,
+          unrolling = false,
+          environment = 'earth',
+          orangeState = null, // 'holding' | 'tossing' | 'tug' | 'pop' | 'share'
+          orangeT = 0,
+          time = 0
+        } = opts;
+
+        const guyInk = environment === 'earth' ? '#2563eb' : '#38bdf8';
+        const guyRim = environment === 'earth' ? 'rgba(255, 218, 146, 0.56)' : 'rgba(130, 218, 255, 0.55)';
+        const guyFace = environment === 'earth' ? '#f4f8ff' : '#e4f2ff';
+
+        const girlInk = environment === 'earth' ? '#e63946' : '#ff4d6d';
+        const girlHair = environment === 'earth' ? '#c92a38' : '#e63946';
+        const girlRim = environment === 'earth' ? 'rgba(255, 214, 152, 0.56)' : 'rgba(255, 168, 196, 0.5)';
+        const girlFace = environment === 'earth' ? '#fff4f5' : '#ffecef';
+
+        const hopSin = Math.sin(hopPhase * Math.PI);
+        const squash = sitting ? 0 : Math.sin(hopPhase * Math.PI * 2) * 0.06;
+        const stretchX = 1 - squash;
+        const stretchY = 1 + squash;
+
+        const tugPull = orangeState === 'tug' ? Math.sin(orangeT * Math.PI * 7) : 0;
+
+        const drawShadow = (sx, sy, lift) => {
+          const shadowScale = clamp(1 - lift / (45 * scale), 0.45, 1);
+          ctx.fillStyle = environment === 'earth'
+            ? `rgba(36, 38, 18, ${0.32 * shadowScale})`
+            : `rgba(8, 20, 38, ${0.42 * shadowScale})`;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 1.5 * scale, 9 * scale * shadowScale, 2.6 * scale * shadowScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+        };
+
+        const guyLift = hopSin * (environment === 'neptune' ? 21 : 9) * scale;
+        const girlLift = Math.sin(((hopPhase + 0.12) % 1) * Math.PI) * (environment === 'neptune' ? 21 : 9) * scale;
+        drawShadow(guyX, guyY + guyLift, guyLift);
+        drawShadow(girlX, girlY + girlLift, girlLift);
+
+        const guyHeadR = 7.4 * scale;
+        const girlHeadR = 7.2 * scale;
+        const guyHipY = sitting ? guyY - 2.6 * scale : guyY - 13 * scale * stretchY;
+        const guyShoulderY = sitting ? guyY - 16.2 * scale : guyY - 26 * scale * stretchY;
+        const girlHipY = sitting ? girlY - 2.6 * scale : girlY - 12.5 * scale * stretchY;
+        const girlShoulderY = sitting ? girlY - 15.8 * scale : girlY - 25 * scale * stretchY;
+
+        // 1. Hairless Blue Guy (left)
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = guyInk;
+        ctx.lineWidth = 2.2 * scale;
+
+        if (sitting) {
+          ctx.beginPath();
+          ctx.moveTo(guyX - 1.5 * scale, guyHipY);
+          ctx.quadraticCurveTo(guyX - 8.5 * scale, guyHipY + 0.5 * scale, guyX - 2.5 * scale, guyY - 0.6 * scale);
+          ctx.moveTo(guyX + 1.5 * scale, guyHipY);
+          ctx.quadraticCurveTo(guyX + 8.5 * scale, guyHipY + 0.5 * scale, guyX + 2.5 * scale, guyY - 0.4 * scale);
+          ctx.stroke();
+        } else {
+          const stride = Math.sin(hopPhase * Math.PI * 2) * 4.5 * scale;
+          ctx.beginPath();
+          ctx.moveTo(guyX, guyHipY);
+          ctx.lineTo(guyX - 4 * scale + stride, guyY);
+          ctx.moveTo(guyX, guyHipY);
+          ctx.lineTo(guyX + 3.5 * scale - stride, guyY);
+          ctx.stroke();
+        }
+
+        const guyLean =
+          orangeState === 'tug'
+            ? (-2.8 + tugPull * 1.4) * scale
+            : orangeState === 'share'
+            ? 1.9 * scale
+            : sitting
+            ? 1.1 * scale
+            : unrolling
+            ? 2.4 * scale
+            : 0.8 * scale;
+
+        ctx.beginPath();
+        ctx.moveTo(guyX, guyHipY);
+        ctx.lineTo(guyX + guyLean, guyShoulderY);
+
+        // Blue Guy's left arm
+        ctx.moveTo(guyX + guyLean, guyShoulderY + 1.5 * scale);
+        if (waving) {
+          const wave = Math.sin(time * 8) * 3.5 * scale;
+          ctx.lineTo(guyX - 8 * scale, guyShoulderY - 6 * scale + wave);
+        } else if (orangeState === 'tug') {
+          const grabX = (guyX + monkeyX) * 0.5 - 3.4 * scale + tugPull * 3.2 * scale;
+          const grabY = guyShoulderY + 0.8 * scale - Math.sin(time * 24) * 1.1 * scale;
+          ctx.quadraticCurveTo(guyX - 3 * scale, guyShoulderY + 4 * scale, grabX, grabY + 1.4 * scale);
+        } else if (sitting) {
+          ctx.quadraticCurveTo(guyX - 5.5 * scale, guyShoulderY + 6.5 * scale, guyX - 4.2 * scale, guyHipY - 0.5 * scale);
+        } else if (unrolling) {
+          ctx.lineTo(guyX + 7.5 * scale, guyHipY + 2.5 * scale);
+        } else {
+          ctx.lineTo(guyX - 6 * scale, guyShoulderY + 9 * scale);
+        }
+
+        // Blue Guy's right arm
+        ctx.moveTo(guyX + guyLean, guyShoulderY + 1.5 * scale);
+        if (orangeState === 'tug') {
+          const grabX = (guyX + monkeyX) * 0.5 - 3.4 * scale + tugPull * 3.2 * scale;
+          const grabY = guyShoulderY + 0.8 * scale - Math.sin(time * 24) * 1.1 * scale;
+          ctx.lineTo(grabX, grabY - 1.2 * scale);
+        } else if (orangeState === 'pop') {
+          ctx.lineTo(guyX - 7.5 * scale, guyShoulderY - 3.5 * scale);
+        } else if (orangeState === 'share') {
+          ctx.quadraticCurveTo(guyX + 5.8 * scale, guyShoulderY + 7.2 * scale, guyX + 4.2 * scale, guyHipY - 0.2 * scale);
+        } else if (sitting) {
+          ctx.quadraticCurveTo(guyX + 6.8 * scale, guyShoulderY + 6.5 * scale, guyX + 5.4 * scale, guyHipY - 0.5 * scale);
+        } else if (unrolling) {
+          ctx.lineTo(guyX + 10.5 * scale, guyHipY + 3.2 * scale);
+        } else {
+          ctx.lineTo(guyX + 6.5 * scale, guyShoulderY + 9 * scale);
+        }
+        ctx.stroke();
+
+        const guyHeadX = guyX + guyLean * 1.2;
+        const guyHeadY = guyShoulderY - guyHeadR + 0.5 * scale;
+        ctx.fillStyle = guyRim;
+        ctx.beginPath();
+        ctx.arc(guyHeadX + 0.8 * scale, guyHeadY - 0.6 * scale, guyHeadR + 1.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = guyFace;
+        ctx.strokeStyle = guyInk;
+        ctx.lineWidth = 2.05 * scale;
+        ctx.beginPath();
+        ctx.ellipse(guyHeadX, guyHeadY, guyHeadR * stretchX, guyHeadR * stretchY, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Blue Guy's eyes
+        ctx.fillStyle = guyInk;
+        ctx.strokeStyle = guyInk;
+        if (orangeState === 'tug') {
+          ctx.lineWidth = 1.4 * scale;
+          ctx.beginPath();
+          ctx.moveTo(guyHeadX - 2.6 * scale, guyHeadY - 1.4 * scale);
+          ctx.lineTo(guyHeadX - 0.8 * scale, guyHeadY - 0.5 * scale);
+          ctx.moveTo(guyHeadX + 3.4 * scale, guyHeadY - 1.4 * scale);
+          ctx.lineTo(guyHeadX + 1.6 * scale, guyHeadY - 0.5 * scale);
+          ctx.stroke();
+        } else if (orangeState === 'pop' || orangeState === 'share') {
+          ctx.lineWidth = 1.3 * scale;
+          ctx.beginPath();
+          ctx.moveTo(guyHeadX - 2.6 * scale, guyHeadY - 1.2 * scale);
+          ctx.lineTo(guyHeadX - 0.6 * scale, guyHeadY - 1.2 * scale);
+          ctx.moveTo(guyHeadX + 1.2 * scale, guyHeadY - 1.2 * scale);
+          ctx.lineTo(guyHeadX + 3.2 * scale, guyHeadY - 1.2 * scale);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(guyHeadX - 1.0 * scale, guyHeadY - 0.5 * scale, 0.9 * scale, 0, Math.PI * 2);
+          ctx.arc(guyHeadX + 2.8 * scale, guyHeadY - 0.5 * scale, 0.9 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          if (orangeState === 'share') {
+            ctx.beginPath();
+            ctx.moveTo(guyHeadX - 1.2 * scale, guyHeadY + 2.4 * scale);
+            ctx.lineTo(guyHeadX + 2.0 * scale, guyHeadY + 2.2 * scale);
+            ctx.stroke();
+          }
+        } else {
+          const lookUp = sitting ? -1.4 * scale : 0;
+          ctx.beginPath();
+          ctx.arc(guyHeadX - 1.8 * scale, guyHeadY - 0.6 * scale + lookUp, 1.05 * scale, 0, Math.PI * 2);
+          ctx.arc(guyHeadX + 2.4 * scale, guyHeadY - 0.6 * scale + lookUp, 1.05 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 2. Long-Haired Red Girl (right — completely unbothered on Neptune)
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const girlLean = sitting ? -1.1 * scale : unrolling ? -2.2 * scale : -0.4 * scale;
+        const girlHeadX = girlX + girlLean * 1.2;
+        const girlHeadY = girlShoulderY - girlHeadR + 0.5 * scale;
+        const hairSway = Math.sin(time * 3.2 + hopPhase * 4) * 1.5 * scale;
+
+        ctx.fillStyle = girlHair;
+        ctx.beginPath();
+        ctx.arc(girlHeadX, girlHeadY - 0.5 * scale, girlHeadR + 1.6 * scale, Math.PI, 0);
+        ctx.quadraticCurveTo(girlHeadX + girlHeadR + 3.4 * scale + hairSway, girlHeadY + 8 * scale, girlHeadX + girlHeadR + 2.4 * scale + hairSway, girlHeadY + 16 * scale);
+        ctx.lineTo(girlHeadX - girlHeadR - 2.4 * scale + hairSway, girlHeadY + 16 * scale);
+        ctx.quadraticCurveTo(girlHeadX - girlHeadR - 3.4 * scale + hairSway, girlHeadY + 8 * scale, girlHeadX - girlHeadR - 1.6 * scale, girlHeadY - 0.5 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = girlInk;
+        ctx.lineWidth = 2.2 * scale;
+        if (sitting) {
+          ctx.beginPath();
+          ctx.moveTo(girlX - 1.5 * scale, girlHipY);
+          ctx.quadraticCurveTo(girlX - 8.5 * scale, girlHipY + 0.5 * scale, girlX - 2.5 * scale, girlY - 0.4 * scale);
+          ctx.moveTo(girlX + 1.5 * scale, girlHipY);
+          ctx.quadraticCurveTo(girlX + 8.5 * scale, girlHipY + 0.5 * scale, girlX + 2.5 * scale, girlY - 0.6 * scale);
+          ctx.stroke();
+        } else {
+          const stride = Math.sin((hopPhase + 0.12) * Math.PI * 2) * 4.2 * scale;
+          ctx.beginPath();
+          ctx.moveTo(girlX, girlHipY);
+          ctx.lineTo(girlX - 3.5 * scale - stride, girlY);
+          ctx.moveTo(girlX, girlHipY);
+          ctx.lineTo(girlX + 3.8 * scale + stride, girlY);
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(girlX, girlHipY);
+        ctx.lineTo(girlX + girlLean, girlShoulderY);
+        ctx.moveTo(girlX + girlLean, girlShoulderY + 1.5 * scale);
+        if (orangeState === 'tug' || orangeState === 'pop' || orangeState === 'share') {
+          const chillBob = Math.sin(time * (orangeState === 'share' ? 7 : 4)) * 1.1 * scale;
+          ctx.lineTo(girlX - 6.5 * scale, girlShoulderY - 1.5 * scale + chillBob);
+        } else if (sitting) {
+          ctx.quadraticCurveTo(girlX - 6.6 * scale, girlShoulderY + 6.5 * scale, girlX - 5.2 * scale, girlHipY - 0.5 * scale);
+        } else if (unrolling) {
+          ctx.lineTo(girlX - 8.5 * scale, guyHipY + 2.8 * scale);
+        } else {
+          ctx.lineTo(girlX - 6.5 * scale, girlShoulderY + 9 * scale);
+        }
+        ctx.moveTo(girlX + girlLean, girlShoulderY + 1.5 * scale);
+        if (waving) {
+          const wave = Math.cos(time * 8) * 3.5 * scale;
+          ctx.lineTo(girlX + 8 * scale, girlShoulderY - 6 * scale + wave);
+        } else if (sitting) {
+          ctx.quadraticCurveTo(girlX + 5.6 * scale, girlShoulderY + 6.5 * scale, girlX + 4.4 * scale, girlHipY - 0.5 * scale);
+        } else if (unrolling) {
+          ctx.lineTo(girlX - 5.5 * scale, guyHipY + 3.2 * scale);
+        } else {
+          ctx.lineTo(girlX + 6 * scale, girlShoulderY + 8.5 * scale);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = girlRim;
+        ctx.beginPath();
+        ctx.arc(girlHeadX - 0.8 * scale, girlHeadY - 0.6 * scale, girlHeadR + 1.1 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = girlFace;
+        ctx.strokeStyle = girlInk;
+        ctx.lineWidth = 2.05 * scale;
+        ctx.beginPath();
+        ctx.ellipse(girlHeadX, girlHeadY, girlHeadR * stretchX, girlHeadR * stretchY, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const lookUp = sitting && !orangeState ? -1.4 * scale : 0;
+        ctx.fillStyle = girlInk;
+        ctx.beginPath();
+        ctx.arc(girlHeadX - 2.4 * scale, girlHeadY - 0.5 * scale + lookUp, 1.05 * scale, 0, Math.PI * 2);
+        ctx.arc(girlHeadX + 2.0 * scale, girlHeadY - 0.5 * scale + lookUp, 1.05 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Bandar Monkey DEAD-CENTER right between them
+        const victoryHop = orangeState === 'pop' ? Math.abs(Math.sin(orangeT * Math.PI * 2)) * 12 * scale : 0;
+        drawBandarMonkey({
+          x: monkeyX,
+          y: monkeyY - victoryHop,
+          scale,
+          hopPhase: orangeState === 'pop' ? (orangeT * 2) % 1 : (hopPhase + 0.06) % 1,
+          sitting: orangeState !== 'pop' && sitting,
+          waving,
+          unrolling,
+          tugMode:
+            orangeState === 'tug'
+              ? 'tugging'
+              : orangeState === 'pop'
+              ? 'victory'
+              : orangeState === 'share'
+              ? 'sharing'
+              : null,
+          tugPull,
+          environment,
+          time
+        });
+
+        // 4. Two glowing oranges + tug-of-war + low-G pop + Red sharing half with Bandar
+        if (orangeState) {
+          const drawOrangeFruit = (ox, oy, rx, ry, rot = 0, half = false) => {
+            if (rx <= 0.1 || ry <= 0.1) return;
+            const rMax = Math.max(rx, ry);
+            const og = ctx.createRadialGradient(ox, oy, 0.5, ox, oy, rMax * 3.5);
+            og.addColorStop(0, 'rgba(255, 172, 62, 0.82)');
+            og.addColorStop(1, 'rgba(255, 136, 36, 0)');
+            ctx.fillStyle = og;
+            ctx.beginPath();
+            ctx.arc(ox, oy, rMax * 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(ox, oy);
+            ctx.rotate(rot);
+            ctx.fillStyle = '#ff962b';
+            ctx.beginPath();
+            if (half) {
+              ctx.arc(0, 0, rMax, 0, Math.PI);
+              ctx.closePath();
+              ctx.fill();
+              ctx.fillStyle = '#ffd68a';
+              ctx.fillRect(-rMax * 0.88, -0.7 * scale, rMax * 1.76, 1.4 * scale);
+            } else {
+              ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = '#7cd468';
+              ctx.beginPath();
+              ctx.ellipse(rx * 0.3, -ry * 0.85, rx * 0.42, ry * 0.24, -0.4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          };
+
+          const dotR = 3.8 * scale;
+          if (orangeState === 'holding') {
+            const pulse = 1 + Math.sin(time * 5) * 0.12;
+            drawOrangeFruit(guyX + 8.5 * scale, guyShoulderY + 2 * scale, dotR * pulse, dotR * pulse);
+            drawOrangeFruit(guyX + 13.5 * scale, guyShoulderY + 3.5 * scale, dotR * 0.94 * pulse, dotR * 0.94 * pulse);
+          } else if (orangeState === 'tossing') {
+            drawOrangeFruit(guyX + 8.5 * scale, guyShoulderY + 2 * scale, dotR, dotR);
+            const arcX = lerp(guyX + 11 * scale, girlX - 6.5 * scale, orangeT);
+            const arcY = lerp(guyShoulderY + 2 * scale, girlShoulderY - 1.5 * scale, orangeT) - Math.sin(orangeT * Math.PI) * 32 * scale;
+            drawOrangeFruit(arcX, arcY, dotR, dotR);
+          } else if (orangeState === 'tug') {
+            const chillBob = Math.sin(time * 4) * 1.1 * scale;
+            drawOrangeFruit(girlX - 6.5 * scale, girlShoulderY - 1.5 * scale + chillBob, dotR, dotR);
+
+            const midX = (guyX + monkeyX) * 0.5 + tugPull * 3.2 * scale;
+            const midY = guyShoulderY + 0.8 * scale + Math.sin(time * 24) * 1.1 * scale;
+            const stretchFactor = 1.45 + Math.abs(tugPull) * 0.65;
+            drawOrangeFruit(midX, midY, dotR * stretchFactor, dotR / Math.sqrt(stretchFactor));
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 244, 214, 0.82)';
+            ctx.lineWidth = 1.4 * scale;
+            ctx.lineCap = 'round';
+            for (const side of [-1, 1]) {
+              for (let l = -1; l <= 1; l += 2) {
+                const lx = midX + side * (dotR * stretchFactor + 4.5 * scale);
+                const ly = midY + l * 4.5 * scale;
+                ctx.beginPath();
+                ctx.moveTo(lx, ly);
+                ctx.lineTo(lx + side * 4.5 * scale, ly + l * 2.2 * scale);
+                ctx.stroke();
+              }
+            }
+            ctx.restore();
+          } else if (orangeState === 'pop') {
+            const chillBob = Math.sin(time * 4) * 1.1 * scale;
+            drawOrangeFruit(girlX - 6.5 * scale, girlShoulderY - 1.5 * scale + chillBob, dotR, dotR);
+
+            const startX = (guyX + monkeyX) * 0.5;
+            const startY = guyShoulderY + 0.8 * scale;
+            const popX = lerp(startX, guyX - 46 * scale, orangeT);
+            const popY = lerp(startY, guyY - 2 * scale, orangeT) - Math.sin(orangeT * Math.PI) * 44 * scale;
+            const spin = orangeT * Math.PI * 5;
+            const fadeOut = 1 - smoothstep(0.75, 1.0, orangeT);
+            ctx.save();
+            ctx.globalAlpha = fadeOut;
+            drawOrangeFruit(popX, popY, dotR, dotR, spin);
+            ctx.restore();
+          } else if (orangeState === 'share') {
+            const passT = smoothstep(0.0, 0.38, orangeT);
+            const nibble = Math.sin(time * 7) * 1.1 * scale;
+            const redHandX = girlX - 6.5 * scale;
+            const redHandY = girlShoulderY - 1.5 * scale + nibble;
+            const bandarHandX = monkeyX + 5.2 * scale;
+            const bandarHandY = monkeyY - 13.6 * scale + nibble;
+
+            drawOrangeFruit(redHandX, redHandY, dotR * 0.92, dotR * 0.92, -0.25, true);
+
+            const giftX = lerp(redHandX - 2 * scale, bandarHandX, passT);
+            const giftY = lerp(redHandY, bandarHandY, passT) - Math.sin(passT * Math.PI) * 10 * scale;
+            drawOrangeFruit(giftX, giftY, dotR * 0.92, dotR * 0.92, 0.25, true);
+          }
+        }
+      }
+
+      function drawInteractivePulse(x, y, scale, elapsed) {
+        ctx.save();
+        const cycle = (elapsed * 0.75) % 1;
+        const ringR = (16 + cycle * 28) * scale;
+        ctx.strokeStyle = `rgba(255, 226, 156, ${(1 - cycle) * 0.65})`;
+        ctx.lineWidth = 1.8 * scale;
+        ctx.beginPath();
+        ctx.arc(x, y, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function updateAndDrawParticles(dt) {
+        for (let i = state.shootingStars.length - 1; i >= 0; i--) {
+          const s = state.shootingStars[i];
+          s.life += dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          if (s.life >= s.maxLife) { state.shootingStars.splice(i, 1); continue; }
+          const prog = s.life / s.maxLife;
+          const alpha = Math.sin(prog * Math.PI) * 0.88;
+          const dirX = s.vx / Math.hypot(s.vx, s.vy);
+          const dirY = s.vy / Math.hypot(s.vx, s.vy);
+          const grad = ctx.createLinearGradient(s.x, s.y, s.x - dirX * s.length, s.y - dirY * s.length);
+          grad.addColorStop(0, `rgba(255, 250, 235, ${alpha})`);
+          grad.addColorStop(0.45, `rgba(255, 212, 162, ${alpha * 0.55})`);
+          grad.addColorStop(1, 'rgba(178, 228, 255, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(s.x - dirX * s.length, s.y - dirY * s.length);
+          ctx.stroke();
+        }
+
+        for (let i = state.stardust.length - 1; i >= 0; i--) {
+          const d = state.stardust[i];
+          d.life += dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.life >= d.maxLife) { state.stardust.splice(i, 1); continue; }
+          const a = 1 - d.life / d.maxLife;
+          ctx.fillStyle = rgba(d.rgb || [255, 222, 146], a * 0.92);
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.size * a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = state.exhaustParticles.length - 1; i >= 0; i--) {
+          const p = state.exhaustParticles[i];
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.r += 16 * dt;
+          if (p.life >= p.maxLife) { state.exhaustParticles.splice(i, 1); continue; }
+          const a = (1 - p.life / p.maxLife) * 0.45;
+          ctx.fillStyle = p.spark ? `rgba(255, 214, 128, ${a * 1.6})` : `rgba(245, 236, 224, ${a})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = state.icePuffs.length - 1; i >= 0; i--) {
+          const p = state.icePuffs[i];
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.r += 10 * dt;
+          if (p.life >= p.maxLife) { state.icePuffs.splice(i, 1); continue; }
+          const a = (1 - p.life / p.maxLife) * 0.45;
+          ctx.fillStyle = `rgba(176, 238, 255, ${a})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function spawnIcePuff(x, y, count = 6) {
+        for (let i = 0; i < count; i++) {
+          state.icePuffs.push({
+            x: x + (Math.random() - 0.5) * 14,
+            y: y - 2,
+            vx: (Math.random() - 0.5) * 28,
+            vy: -6 - Math.random() * 14,
+            r: 2.5 + Math.random() * 3,
+            life: 0,
+            maxLife: 0.75 + Math.random() * 0.4
+          });
+        }
+      }
+
+      // =========================================================================
+      // 10. MAIN SIMULATION & RENDER LOOP
+      // =========================================================================
+      let lastTimestamp = performance.now();
+      let autoShootingStarTimer = 1.6;
+
+      function frame(now) {
+        const dt = Math.min(Math.max(0.001, (now - lastTimestamp) / 1000), 0.05);
+        lastTimestamp = now;
+        state.totalTime += dt;
+        state.phaseTime += dt;
+
+        const m = getSceneMetrics();
+        const { groundY, cottageX, padX, scale } = m;
+
+        if ((state.altitude > 0.42 || state.neptuneBlend > 0.3) && state.phase !== 'FADE_DARK' && state.phase !== 'EPILOGUE') {
+          autoShootingStarTimer -= dt;
+          if (autoShootingStarTimer <= 0) {
+            spawnShootingStar(W * (0.25 + Math.random() * 0.65), H * (0.08 + Math.random() * 0.28));
+            autoShootingStarTimer = 2.6 + Math.random() * 2.8;
+          }
+        }
+
+        let rocketX = padX;
+        let rocketY = groundY - 5 * scale;
+        let rocketTilt = 0;
+        let thrustPower = 0;
+        let showTrioInRocket = false;
+        let renderTrio = false;
+        let trioProps = null;
+
+        if (state.phase === 'MEADOW_IDLE') {
+          renderTrio = true;
+          trioProps = {
+            guyX: cottageX + 2 * scale,
+            guyY: groundY + 2 * scale,
+            monkeyX: cottageX + 20 * scale,
+            monkeyY: groundY + 2 * scale,
+            girlX: cottageX + 38 * scale,
+            girlY: groundY + 2 * scale,
+            scale,
+            hopPhase: 0,
+            sitting: false,
+            waving: true,
+            environment: 'earth',
+            time: state.totalTime
+          };
+          if (state.phaseTime >= 4.0) setPhase('MEADOW_WALK');
+        } else if (state.phase === 'MEADOW_WALK') {
+          const dur = 4.4;
+          const moveT = clamp((state.phaseTime - 0.45) / (dur - 0.45), 0, 1);
+          const eased = easeInOutCubic(moveT);
+          const hops = 8;
+          const hopPhase = moveT > 0 && moveT < 1 ? (moveT * hops) % 1 : 0;
+          const guyLift = Math.sin(hopPhase * Math.PI) * 9 * scale;
+          const monkeyLift = Math.sin(((hopPhase + 0.06) % 1) * Math.PI) * 9 * scale;
+          const girlLift = Math.sin(((hopPhase + 0.12) % 1) * Math.PI) * 9 * scale;
+
+          renderTrio = true;
+          trioProps = {
+            guyX: lerp(cottageX + 2 * scale, padX - 56 * scale, eased),
+            guyY: groundY + 2 * scale - guyLift,
+            monkeyX: lerp(cottageX + 20 * scale, padX - 38 * scale, eased),
+            monkeyY: groundY + 2 * scale - monkeyLift,
+            girlX: lerp(cottageX + 38 * scale, padX - 20 * scale, eased),
+            girlY: groundY + 2 * scale - girlLift,
+            scale,
+            hopPhase,
+            sitting: false,
+            environment: 'earth',
+            time: state.totalTime
+          };
+          if (state.phaseTime >= dur) setPhase('BOARDING');
+        } else if (state.phase === 'BOARDING') {
+          const dur = 1.6;
+          const p = clamp(state.phaseTime / dur, 0, 1);
+          const hopPhase = (p * 2) % 1;
+          const lift = Math.sin(hopPhase * Math.PI) * 16 * scale;
+          if (p < 0.82) {
+            renderTrio = true;
+            const bT = p / 0.82;
+            trioProps = {
+              guyX: lerp(padX - 56 * scale, padX - 10 * scale, bT),
+              guyY: lerp(groundY + 2 * scale, groundY - 22 * scale, bT) - lift,
+              monkeyX: lerp(padX - 38 * scale, padX - 4 * scale, bT),
+              monkeyY: lerp(groundY + 2 * scale, groundY - 22 * scale, bT) - lift,
+              girlX: lerp(padX - 20 * scale, padX + 2 * scale, bT),
+              girlY: lerp(groundY + 2 * scale, groundY - 22 * scale, bT) - lift,
+              scale: scale * lerp(1, 0.72, bT),
+              hopPhase,
+              sitting: false,
+              environment: 'earth',
+              time: state.totalTime
+            };
+          } else {
+            showTrioInRocket = true;
+          }
+          if (p >= 1) setPhase('WAIT_LAUNCH');
+        } else if (state.phase === 'WAIT_LAUNCH') {
+          showTrioInRocket = true;
+          if (state.isPointerDown) {
+            state.launchCharge = clamp(state.launchCharge + dt * 1.25, 0, 1);
+            if (Math.random() < 0.65) {
+              state.exhaustParticles.push({
+                x: rocketX + (Math.random() - 0.5) * 14 * scale,
+                y: rocketY + 4 * scale,
+                vx: (Math.random() - 0.5) * 45,
+                vy: 25 + Math.random() * 45,
+                r: 2 + Math.random() * 3,
+                life: 0, maxLife: 0.45, spark: true
+              });
+            }
+          } else {
+            state.launchCharge = Math.max(0, state.launchCharge - dt * 0.4);
+          }
+          thrustPower = state.launchCharge * 0.55;
+          rocketX += (Math.random() - 0.5) * state.launchCharge * 2.4;
+          if (state.launchCharge >= 1 && !state.launchTriggered) {
+            state.launchTriggered = true;
+            audio.playLaunch();
+            setPhase('BLAST_OFF');
+          }
+        } else if (state.phase === 'BLAST_OFF') {
+          const dur = 13.5;
+          const p = clamp(state.phaseTime / dur, 0, 1);
+          showTrioInRocket = true;
+          thrustPower = p < 0.9 ? 1.0 : lerp(1.0, 0.4, (p - 0.9) / 0.1);
+          state.altitude = smoothstep(0.0, 0.32, p);
+
+          const centerProgress = smoothstep(0.04, 0.34, p);
+          const climbLift = smoothstep(0.0, 0.2, p) * (H * 0.26);
+          rocketX = lerp(padX, W * 0.5, centerProgress) + Math.sin(p * 7.2) * 20 * scale;
+          rocketY = (groundY - 5 * scale) - climbLift + Math.sin(p * Math.PI * 5) * 12 * scale;
+          rocketTilt = Math.cos(p * 7.2) * 0.1 - (1 - centerProgress) * 0.14;
+
+          if (Math.random() < 0.85) {
+            state.exhaustParticles.push({
+              x: rocketX + (Math.random() - 0.5) * 11 * scale,
+              y: rocketY + 8 * scale,
+              vx: (Math.random() - 0.5) * 36,
+              vy: 85 + Math.random() * 75,
+              r: (3.2 + Math.random() * 4.2) * scale,
+              life: 0, maxLife: 0.65, spark: Math.random() < 0.5
+            });
+          }
+          if (p >= 1) setPhase('NEPTUNE_LAND');
+        } else if (state.phase === 'NEPTUNE_LAND') {
+          const dur = 2.6;
+          const p = clamp(state.phaseTime / dur, 0, 1);
+          const eased = easeInOutCubic(p);
+          state.neptuneBlend = smoothstep(0.0, 0.55, p);
+          showTrioInRocket = true;
+          thrustPower = lerp(0.55, 0, smoothstep(0.5, 0.96, p));
+
+          const targetX = W * 0.72;
+          const targetY = getNeptuneSurfaceY(targetX, m) - 2 * scale;
+          const startY = (groundY - 5 * scale) - H * 0.26;
+          rocketX = lerp(W * 0.5, targetX, eased);
+          rocketY = lerp(startY, targetY, eased);
+          rocketTilt = lerp(0.06, 0, eased);
+          if (p > 0.88 && state.icePuffs.length < 6) spawnIcePuff(targetX, targetY, 6);
+          if (p >= 1) setPhase('NEPTUNE_HOP');
+        } else if (state.phase === 'NEPTUNE_HOP') {
+          const dur = 2.3;
+          const p = clamp(state.phaseTime / dur, 0, 1);
+          state.neptuneBlend = 1;
+          rocketX = W * 0.75;
+          rocketY = getNeptuneSurfaceY(rocketX, m) - 2 * scale;
+
+          const hops = 3;
+          const hopPhase = (p * hops) % 1;
+          const guyLift = Math.sin(hopPhase * Math.PI) * 20 * scale;
+          const monkeyLift = Math.sin(((hopPhase + 0.06) % 1) * Math.PI) * 19 * scale;
+          const girlLift = Math.sin(((hopPhase + 0.14) % 1) * Math.PI) * 20 * scale;
+
+          const guyX = lerp(rocketX - 24 * scale, W * 0.28, easeInOutCubic(p));
+          const monkeyX = lerp(rocketX - 15 * scale, W * 0.41, easeInOutCubic(p));
+          const girlX = lerp(rocketX - 6 * scale, W * 0.54, easeInOutCubic(p));
+
+          renderTrio = true;
+          trioProps = {
+            guyX, guyY: getNeptuneSurfaceY(guyX, m) - guyLift,
+            monkeyX, monkeyY: getNeptuneSurfaceY(monkeyX, m) - monkeyLift,
+            girlX, girlY: getNeptuneSurfaceY(girlX, m) - girlLift,
+            scale, hopPhase, sitting: false,
+            environment: 'neptune', time: state.totalTime
+          };
+          if (p >= 1) setPhase('ROLL_CARPET');
+        } else if (state.phase === 'ROLL_CARPET') {
+          const dur = 2.0;
+          const p = clamp(state.phaseTime / dur, 0, 1);
+          state.neptuneBlend = 1;
+          state.carpetProgress = p;
+          rocketX = W * 0.75;
+          rocketY = getNeptuneSurfaceY(rocketX, m) - 2 * scale;
+
+          const carpetCenterX = W * 0.41;
+          const guyX = lerp(W * 0.28, carpetCenterX - 31 * scale, smoothstep(0.15, 0.95, p));
+          const monkeyX = lerp(W * 0.41, carpetCenterX, smoothstep(0.15, 0.95, p));
+          const girlX = lerp(W * 0.54, carpetCenterX + 31 * scale, smoothstep(0.15, 0.95, p));
+
+          renderTrio = true;
+          trioProps = {
+            guyX, guyY: getNeptuneSurfaceY(guyX, m),
+            monkeyX, monkeyY: getNeptuneSurfaceY(monkeyX, m),
+            girlX, girlY: getNeptuneSurfaceY(girlX, m),
+            scale, hopPhase: 0, sitting: false,
+            unrolling: p < 0.85, environment: 'neptune', time: state.totalTime
+          };
+          if (p >= 1) setPhase('WAIT_ORANGES');
+        } else if (state.phase === 'WAIT_ORANGES') {
+          state.neptuneBlend = 1;
+          state.carpetProgress = 1;
+          rocketX = W * 0.75;
+          rocketY = getNeptuneSurfaceY(rocketX, m) - 2 * scale;
+
+          const carpetCenterX = W * 0.41;
+          const guyX = carpetCenterX - 31 * scale;
+          const monkeyX = carpetCenterX;
+          const girlX = carpetCenterX + 31 * scale;
+
+          renderTrio = true;
+          trioProps = {
+            guyX, guyY: getNeptuneSurfaceY(guyX, m) - 2.2 * scale,
+            monkeyX, monkeyY: getNeptuneSurfaceY(monkeyX, m) - 2.2 * scale,
+            girlX, girlY: getNeptuneSurfaceY(girlX, m) - 2.2 * scale,
+            scale, hopPhase: 0, sitting: true,
+            environment: 'neptune', orangeState: 'holding', time: state.totalTime
+          };
+          if (state.phaseTime >= 3.0 && !state.orangeTriggered) {
+            state.orangeTriggered = true;
+            audio.playOrangePop();
+            setPhase('TUG_ORANGE');
+          }
+        } else if (state.phase === 'TUG_ORANGE') {
+          const dur = 3.5;
+          const p = clamp(state.phaseTime / dur, 0, 1);
+          state.neptuneBlend = 1;
+          state.carpetProgress = 1;
+          rocketX = W * 0.75;
+          rocketY = getNeptuneSurfaceY(rocketX, m) - 2 * scale;
+
+          const carpetCenterX = W * 0.41;
+          const guyX = carpetCenterX - 31 * scale;
+          const monkeyX = carpetCenterX;
+          const girlX = carpetCenterX + 31 * scale;
+
+          let oState = 'tossing';
+          let subT = p / 0.18;
+          if (p >= 0.18 && p < 0.54) {
+            oState = 'tug';
+            subT = (p - 0.18) / 0.36;
+          } else if (p >= 0.54 && p < 0.74) {
+            oState = 'pop';
+            subT = (p - 0.54) / 0.2;
+            if (!state.tugPopPlayed) {
+              state.tugPopPlayed = true;
+              audio.playTugPop();
+              spawnStardust((guyX + monkeyX) * 0.5, getNeptuneSurfaceY(monkeyX, m) - 18 * scale, 10, true);
+            }
+          } else if (p >= 0.74) {
+            oState = 'share';
+            subT = (p - 0.74) / 0.26;
+          }
+
+          renderTrio = true;
+          trioProps = {
+            guyX, guyY: getNeptuneSurfaceY(guyX, m) - 2.2 * scale,
+            monkeyX, monkeyY: getNeptuneSurfaceY(monkeyX, m) - 2.2 * scale,
+            girlX, girlY: getNeptuneSurfaceY(girlX, m) - 2.2 * scale,
+            scale, hopPhase: 0, sitting: true,
+            environment: 'neptune',
+            orangeState: oState, orangeT: subT, time: state.totalTime
+          };
+
+          if (p >= 1) {
+            spawnShootingStar(W * 0.74, H * 0.15);
+            setPhase('FADE_DARK');
+          }
+        } else if (state.phase === 'FADE_DARK') {
+          state.neptuneBlend = 1;
+          state.carpetProgress = 1;
+          rocketX = W * 0.75;
+          rocketY = getNeptuneSurfaceY(rocketX, m) - 2 * scale;
+
+          const carpetCenterX = W * 0.41;
+          const guyX = carpetCenterX - 31 * scale;
+          const monkeyX = carpetCenterX;
+          const girlX = carpetCenterX + 31 * scale;
+
+          renderTrio = true;
+          trioProps = {
+            guyX, guyY: getNeptuneSurfaceY(guyX, m) - 2.2 * scale,
+            monkeyX, monkeyY: getNeptuneSurfaceY(monkeyX, m) - 2.2 * scale,
+            girlX, girlY: getNeptuneSurfaceY(girlX, m) - 2.2 * scale,
+            scale, hopPhase: 0, sitting: true,
+            environment: 'neptune',
+            orangeState: 'share', orangeT: 1, time: state.totalTime
+          };
+
+          state.darknessAlpha = smoothstep(0.0, 1.35, state.phaseTime);
+          if (state.phaseTime >= 1.5) {
+            setPhase('EPILOGUE');
+            showdownCardEl.classList.add('visible');
+            state.epilogueCardShown = true;
+          }
+        } else if (state.phase === 'EPILOGUE') {
+          state.neptuneBlend = 1;
+          state.carpetProgress = 1;
+          state.darknessAlpha = 0.88;
+        }
+
+        // Render painterly world layers
+        drawSkyAndCosmos(state.totalTime);
+        drawDistantPlanets();
+        drawEarthMeadow(state.totalTime, m);
+        drawNeptuneSurface(state.totalTime, m);
+
+        if (state.neptuneBlend > 0.5 && state.carpetProgress > 0.01 && state.phase !== 'EPILOGUE') {
+          drawPicnicCarpet(W * 0.41, m, state.carpetProgress, scale);
+        }
+
+        if (state.phase !== 'EPILOGUE') {
+          const rocketDrop =
+            state.phase === 'MEADOW_IDLE' || state.phase === 'MEADOW_WALK' || state.phase === 'BOARDING' || state.phase === 'WAIT_LAUNCH'
+              ? Math.pow(state.altitude, 1.45) * H * 1.15
+              : 0;
+          drawRocket(rocketX, rocketY + rocketDrop, scale, rocketTilt, thrustPower, showTrioInRocket, state.totalTime);
+          if (renderTrio && trioProps) drawTrioWithBandar(trioProps);
+          drawForegroundGrass(m);
+        }
+
+        updateAndDrawParticles(dt);
+
+        if (state.phase === 'WAIT_LAUNCH') {
+          drawInteractivePulse(rocketX, rocketY - 26 * scale, scale, state.phaseTime);
+        } else if (state.phase === 'WAIT_ORANGES' && trioProps) {
+          drawInteractivePulse(trioProps.guyX + 10 * scale, trioProps.guyY - 22 * scale, scale, state.phaseTime);
+        }
+
+        if (state.phase !== 'EPILOGUE') {
+          const activeIdx = PHASE_ORDER.indexOf(state.phase);
+          const dotCount = PHASE_ORDER.length - 1;
+          const gap = 9 * scale;
+          const startX = W * 0.5 - ((dotCount - 1) * gap) * 0.5;
+          const dotY = H - 12 * scale;
+          ctx.save();
+          ctx.globalAlpha = 1 - clamp(state.darknessAlpha * 1.8, 0, 1);
+          for (let i = 0; i < dotCount; i++) {
+            const isActive = i === Math.min(activeIdx, dotCount - 1);
+            ctx.fillStyle = isActive ? 'rgba(255, 224, 156, 0.85)' : 'rgba(220, 236, 250, 0.24)';
+            ctx.beginPath();
+            ctx.arc(startX + i * gap, dotY, isActive ? 2.6 * scale : 1.6 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        if (grainPattern) {
+          ctx.fillStyle = grainPattern;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        if (state.darknessAlpha > 0.001) {
+          ctx.fillStyle = `rgba(5, 7, 14, ${state.darknessAlpha})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      // Start the render loop immediately so the canvas is never blank on load
+      lastTimestamp = performance.now();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
